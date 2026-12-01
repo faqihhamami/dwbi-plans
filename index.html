@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DWBI Plans · pola Data Warehouse dan Business Intelligence</title>
+<meta name="description" content="Katalog pola (plan) Data Warehouse dan Business Intelligence dengan data multi-source minimarket: gudang data, pemodelan dimensional, profiling, ETL (SCD, surrogate key, muat inkremental), Pentaho PDI, OLAP, dan Power BI. Setiap plan punya trace langkah demi langkah, kode MySQL, PostgreSQL, Pentaho, dan DAX.">
+<meta name="dbp-root" content="./">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/css/dwplans.css">
+</head>
+<body>
+<a class="skip" href="#katalog" data-i18n data-id="Langsung ke katalog" data-en="Skip to catalogue">Langsung ke katalog</a>
+<header class="top"><div class="wrap">
+  <a class="logo" href="index.html"><span class="p">dw</span>_plans<span class="c"></span></a>
+  <nav aria-label="Navigasi"><a href="../index.html" data-i18n data-id="← profil" data-en="← profile">← profil</a><a href="#katalog" class="on" data-i18n data-id="katalog" data-en="catalogue">katalog</a><a href="#data" data-i18n data-id="data latihan" data-en="practice data">data latihan</a><a href="#cari" data-i18n data-id="cari plan" data-en="find a plan">cari plan</a><a href="referensi.html" data-i18n data-id="referensi" data-en="references">referensi</a></nav>
+  <span class="tools"><span class="dial">ID/EN <span class="tog" id="ltog"></span></span></span>
+</div></header>
+
+<main class="wrap">
+  <section class="chero">
+    <div class="prompt" data-i18n data-id="&lt;b&gt;dwh=#&lt;/b&gt; SELECT id, judul FROM plans WHERE sumber &gt; 1;" data-en="&lt;b&gt;dwh=#&lt;/b&gt; SELECT id, title FROM plans WHERE sources &gt; 1;"><b>dwh=#</b> SELECT id, judul FROM plans WHERE sumber &gt; 1;</div>
+    <h1 data-i18n data-id="Pola yang dipakai ulang untuk &lt;em&gt;menyatukan&lt;/em&gt; data dan &lt;em&gt;menjawab&lt;/em&gt; pertanyaan bisnis." data-en="Reusable patterns for &lt;em&gt;integrating&lt;/em&gt; data and &lt;em&gt;answering&lt;/em&gt; business questions.">Pola yang dipakai ulang untuk <em>menyatukan</em> data dan <em>menjawab</em> pertanyaan bisnis.</h1>
+    <p data-i18n data-id="Gudang data jarang gagal karena SQL yang sulit; ia gagal karena data dari banyak sumber tidak cocok satu sama lain. Setiap kartu mengajarkan satu pola dengan data minimarket dari empat sumber: trace langkah demi langkah, langkah yang berlaku di tool mana pun, kode MySQL, PostgreSQL, Pentaho PDI, dan DAX, jebakan yang paling sering muncul, dan kuis." data-en="Data warehouses rarely fail because the SQL is hard; they fail because data from many sources does not fit together. Each card teaches one pattern with minimarket data from four sources: a step-by-step trace, steps that work in any tool, MySQL, PostgreSQL, Pentaho PDI and DAX code, the most common pitfalls, and a quiz.">Gudang data jarang gagal karena SQL yang sulit; ia gagal karena data dari banyak sumber tidak cocok satu sama lain. Setiap kartu mengajarkan satu pola dengan data minimarket dari empat sumber: trace langkah demi langkah, langkah yang berlaku di tool mana pun, kode MySQL, PostgreSQL, Pentaho PDI, dan DAX, jebakan yang paling sering muncul, dan kuis.</p>
+    <div class="meta" id="stats"></div>
+  </section>
+
+  <section class="s" id="data">
+    <h2 data-i18n data-id="data latihan &lt;span&gt;minimarket Toko Segar: empat sumber, satu gudang&lt;/span&gt;" data-en="practice data &lt;span&gt;the Toko Segar minimarket: four sources, one warehouse&lt;/span&gt;">data latihan <span>minimarket Toko Segar: empat sumber, satu gudang</span></h2>
+    <div class="about">
+      <div class="box"><h3>POS · MySQL</h3><p data-i18n data-id="Kasir dua cabang (Bandung, Cimahi). &lt;code&gt;src_pos_transaksi&lt;/code&gt;, &lt;code&gt;src_pos_detail&lt;/code&gt;. Kode barang &lt;code&gt;B001&lt;/code&gt;, waktu lengkap dengan jam, member boleh kosong." data-en="Tills at two branches (Bandung, Cimahi). &lt;code&gt;src_pos_transaksi&lt;/code&gt;, &lt;code&gt;src_pos_detail&lt;/code&gt;. Item codes like &lt;code&gt;B001&lt;/code&gt;, full timestamps, member may be empty.">Kasir dua cabang (Bandung, Cimahi). <code>src_pos_transaksi</code>, <code>src_pos_detail</code>. Kode barang <code>B001</code>, waktu lengkap dengan jam, member boleh kosong.</p></div>
+      <div class="box"><h3 data-i18n data-id="Toko online · JSON" data-en="Online store · JSON">Toko online · JSON</h3><p data-i18n data-id="&lt;code&gt;src_online&lt;/code&gt; dari API. Kode &lt;code&gt;SKU-01&lt;/code&gt;, tanggal &lt;code&gt;DD/MM/YYYY&lt;/code&gt;, email kadang huruf besar, ada pesanan CANCELLED dan SKU yang belum dikenal." data-en="&lt;code&gt;src_online&lt;/code&gt; from an API. Codes like &lt;code&gt;SKU-01&lt;/code&gt;, dates as &lt;code&gt;DD/MM/YYYY&lt;/code&gt;, emails sometimes upper case, a CANCELLED order and an unknown SKU."><code>src_online</code> dari API. Kode <code>SKU-01</code>, tanggal <code>DD/MM/YYYY</code>, email kadang huruf besar, ada pesanan CANCELLED dan SKU yang belum dikenal.</p></div>
+      <div class="box"><h3>CRM · CSV</h3><p data-i18n data-id="&lt;code&gt;src_member&lt;/code&gt; (1 Sept) dan &lt;code&gt;src_member_0905&lt;/code&gt; (5 Sept). Kota ditulis bebas (&lt;code&gt;bdg&lt;/code&gt;, &lt;code&gt;BANDUNG &lt;/code&gt;); Andi pindah ke Cimahi; Maya melengkapi no_hp." data-en="&lt;code&gt;src_member&lt;/code&gt; (1 Sept) and &lt;code&gt;src_member_0905&lt;/code&gt; (5 Sept). Free-text cities (&lt;code&gt;bdg&lt;/code&gt;, &lt;code&gt;BANDUNG &lt;/code&gt;); Andi moves to Cimahi; Maya adds her phone number."><code>src_member</code> (1 Sept) dan <code>src_member_0905</code> (5 Sept). Kota ditulis bebas (<code>bdg</code>, <code>BANDUNG </code>); Andi pindah ke Cimahi; Maya melengkapi no_hp.</p></div>
+      <div class="box"><h3 data-i18n data-id="Pemasok · CSV" data-en="Supplier · CSV">Pemasok · CSV</h3><p data-i18n data-id="&lt;code&gt;src_produk&lt;/code&gt;: master barang dan harga beli. Satu baris ganda, kategori tidak seragam. Ditambah &lt;code&gt;map_sku&lt;/code&gt; untuk memetakan SKU online." data-en="&lt;code&gt;src_produk&lt;/code&gt;: item master and cost price. One duplicate row, inconsistent categories. Plus &lt;code&gt;map_sku&lt;/code&gt; to map online SKUs."><code>src_produk</code>: master barang dan harga beli. Satu baris ganda, kategori tidak seragam. Ditambah <code>map_sku</code> untuk memetakan SKU online.</p></div>
+    </div>
+    <p class="sub" data-i18n data-id="Gudang data hasil ETL: &lt;code&gt;dim_tanggal&lt;/code&gt;, &lt;code&gt;dim_produk&lt;/code&gt;, &lt;code&gt;dim_pelanggan&lt;/code&gt; (SCD tipe 2), &lt;code&gt;dim_kanal&lt;/code&gt;, &lt;code&gt;fakta_penjualan&lt;/code&gt; (14 baris, grain: satu barang per transaksi), &lt;code&gt;fakta_stok_harian&lt;/code&gt;, &lt;code&gt;penjualan_bulanan&lt;/code&gt;. Semua angka di trace dan kuis dihitung dari data ini." data-en="Warehouse after ETL: &lt;code&gt;dim_tanggal&lt;/code&gt;, &lt;code&gt;dim_produk&lt;/code&gt;, &lt;code&gt;dim_pelanggan&lt;/code&gt; (SCD type 2), &lt;code&gt;dim_kanal&lt;/code&gt;, &lt;code&gt;fakta_penjualan&lt;/code&gt; (14 rows, grain: one item per transaction), &lt;code&gt;fakta_stok_harian&lt;/code&gt;, &lt;code&gt;penjualan_bulanan&lt;/code&gt;. Every number in the traces and quizzes is computed from this data.">Gudang data hasil ETL: <code>dim_tanggal</code>, <code>dim_produk</code>, <code>dim_pelanggan</code> (SCD tipe 2), <code>dim_kanal</code>, <code>fakta_penjualan</code> (14 baris, grain: satu barang per transaksi), <code>fakta_stok_harian</code>, <code>penjualan_bulanan</code>. Semua angka di trace dan kuis dihitung dari data ini.</p>
+  </section>
+
+  <section class="finder s" id="cari">
+    <h2 data-i18n data-id="cari plan &lt;span&gt;tempel soalmu, dapatkan pola yang cocok&lt;/span&gt;" data-en="find a plan &lt;span&gt;paste your exercise, get the matching pattern&lt;/span&gt;">cari plan <span>tempel soalmu, dapatkan pola yang cocok</span></h2>
+    <label for="soal" class="sub" style="display:block" data-i18n data-id="Contoh: &quot;pelanggan pindah kota tapi laporan bulan lalu ikut berubah&quot; atau &quot;tiga produk terlaris di setiap cabang&quot;." data-en="Example: &quot;a customer moved city and last month&#x27;s report changed&quot; or &quot;the three best-selling products in each branch&quot;.">Contoh: "pelanggan pindah kota tapi laporan bulan lalu ikut berubah" atau "tiga produk terlaris di setiap cabang".</label>
+    <textarea id="soal" placeholder="-- tempel soal di sini"></textarea>
+    <div class="res" id="hasil" aria-live="polite"></div>
+  </section>
+
+  <section id="katalog" class="s">
+    <h2><span data-i18n data-id="katalog" data-en="catalogue">katalog</span> <span id="jml"></span></h2>
+    <div class="filters">
+      <span class="lab" data-i18n data-id="minggu" data-en="week">minggu</span><div class="fchips" id="fw"></div>
+      <span class="lab">level</span><div class="fchips" id="fl"></div>
+    </div>
+    <div id="groups"></div>
+    <p class="empty" id="kosong" hidden data-i18n data-id="-- Empty set. Tidak ada plan untuk filter ini." data-en="-- Empty set. No plans match this filter.">-- Empty set. Tidak ada plan untuk filter ini.</p>
+  </section>
+
+  <section class="s">
+    <h2 data-i18n data-id="cara memakai &lt;span&gt;untuk mahasiswa dan dosen&lt;/span&gt;" data-en="how to use &lt;span&gt;for students and lecturers&lt;/span&gt;">cara memakai <span>untuk mahasiswa dan dosen</span></h2>
+    <div class="about">
+      <div class="box"><h3 data-i18n data-id="1 · Tebak dulu" data-en="1 · Predict first">1 · Tebak dulu</h3><p data-i18n data-id="Di setiap trace, tebak hasil langkah berikutnya sebelum menekan &lt;kbd&gt;maju&lt;/kbd&gt;. Tebakan yang salah adalah bagian paling berharga." data-en="In every trace, predict the result of the next step before pressing &lt;kbd&gt;next&lt;/kbd&gt;. A wrong guess is the most valuable part.">Di setiap trace, tebak hasil langkah berikutnya sebelum menekan <kbd>maju</kbd>. Tebakan yang salah adalah bagian paling berharga.</p></div>
+      <div class="box"><h3 data-i18n data-id="2 · Pelajari versi bug" data-en="2 · Study the bug versions">2 · Pelajari versi bug</h3><p data-i18n data-id="Hampir setiap kartu punya contoh yang &lt;i&gt;tidak error&lt;/i&gt; tapi angkanya salah: baris hilang, angka dobel, riwayat tertimpa. Di gudang data, kesalahan seperti ini baru ketahuan saat rapat." data-en="Almost every card has an example that gives &lt;i&gt;no error&lt;/i&gt; but wrong numbers: lost rows, doubled values, overwritten history. In a warehouse, mistakes like these surface only in the meeting.">Hampir setiap kartu punya contoh yang <i>tidak error</i> tapi angkanya salah: baris hilang, angka dobel, riwayat tertimpa. Di gudang data, kesalahan seperti ini baru ketahuan saat rapat.</p></div>
+      <div class="box"><h3 data-i18n data-id="3 · SQL, Pentaho, Power BI" data-en="3 · SQL, Pentaho, Power BI">3 · SQL, Pentaho, Power BI</h3><p data-i18n data-id="Pilih MySQL atau PostgreSQL di bilah atas. Bagian kode juga punya versi Pentaho PDI (ETL) dan DAX (Power BI) bila relevan; trace PDI digambar sebagai alur step." data-en="Choose MySQL or PostgreSQL in the top bar. The code section also has Pentaho PDI (ETL) and DAX (Power BI) versions where relevant; PDI traces are drawn as step flows.">Pilih MySQL atau PostgreSQL di bilah atas. Bagian kode juga punya versi Pentaho PDI (ETL) dan DAX (Power BI) bila relevan; trace PDI digambar sebagai alur step.</p></div>
+      <div class="box"><h3 data-i18n data-id="4 · Selalu rekonsiliasi" data-en="4 · Always reconcile">4 · Selalu rekonsiliasi</h3><p data-i18n data-id="Kebiasaan yang diulang di banyak kartu: bandingkan COUNT dan SUM sebelum dan sesudah setiap langkah. Bagian &lt;i&gt;bandingkan&lt;/i&gt; menunjukkan plan prasyarat dan lanjutan." data-en="A habit repeated across many cards: compare COUNT and SUM before and after every step. The &lt;i&gt;compare&lt;/i&gt; section shows prerequisite and follow-up plans.">Kebiasaan yang diulang di banyak kartu: bandingkan COUNT dan SUM sebelum dan sesudah setiap langkah. Bagian <i>bandingkan</i> menunjukkan plan prasyarat dan lanjutan.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer class="ft"><div class="wrap">
+  <p data-i18n data-id="DWBI Plans · materi Data Warehouse dan Business Intelligence, Prodi S1 Sistem Informasi. Data latihan: minimarket Toko Segar (fiktif), empat sumber." data-en="DWBI Plans · Data Warehouse and Business Intelligence course material, S1 Information Systems. Practice data: the Toko Segar minimarket (fictional), four sources.">DWBI Plans · materi Data Warehouse dan Business Intelligence, Prodi S1 Sistem Informasi. Data latihan: minimarket Toko Segar (fiktif), empat sumber.</p>
+  <p data-i18n data-id="Konsep &lt;i&gt;programming plans&lt;/i&gt;: Soloway &amp;amp; Ehrlich (1984); pemodelan dimensional: Kimball &amp;amp; Ross (2013). Teks CC BY-SA 4.0 · kode MIT · &lt;a href=&quot;referensi.html&quot;&gt;referensi&lt;/a&gt;" data-en="The &lt;i&gt;programming plans&lt;/i&gt; idea: Soloway &amp;amp; Ehrlich (1984); dimensional modelling: Kimball &amp;amp; Ross (2013). Text CC BY-SA 4.0 · code MIT · &lt;a href=&quot;referensi.html&quot;&gt;references&lt;/a&gt;">Konsep <i>programming plans</i>: Soloway &amp; Ehrlich (1984); pemodelan dimensional: Kimball &amp; Ross (2013). Teks CC BY-SA 4.0 · kode MIT · <a href="referensi.html">referensi</a></p>
+</div></footer>
+
+<script src="data/catalog.js"></script>
+<script>
+(function () {
+  "use strict";
+  var C = window.CATALOG || [], G = window.GROUPS || {};
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function $(s) { return document.querySelector(s); }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  var LANG = store("dbp-lang") === "en" ? "en" : "id";
+  function tr(x) { if (x && typeof x === "object" && ("id" in x)) return x[LANG] != null ? x[LANG] : x.id; return x; }
+  var U = {
+    id: { plan: " plan", grp: " kelompok", wk: " minggu", all: "semua", of: " dari ", lv: { Dasar: "dasar", Inti: "inti", Lanjut: "lanjut" },
+      ph: "-- tempel soal di sini", none: "-- Empty set. Coba tulis dengan kata lain, atau telusuri katalog di bawah.",
+      title: "DWBI Plans · pola Data Warehouse dan Business Intelligence" },
+    en: { plan: " plans", grp: " groups", wk: " weeks", all: "all", of: " of ", lv: { Dasar: "basic", Inti: "core", Lanjut: "advanced" },
+      ph: "-- paste the exercise here", none: "-- Empty set. Try other words, or browse the catalogue below.",
+      title: "DWBI Plans · Data Warehouse and Business Intelligence patterns" }
+  };
+  function u(k) { return U[LANG][k]; }
+  var weeks = [], levels = ["Dasar", "Inti", "Lanjut"];
+  C.forEach(function (p) { if (weeks.indexOf(p.week) < 0) weeks.push(p.week); });
+  weeks.sort(function (a, b) { return a - b; });
+  var fw = null, fl = null;
+
+  function chips(el, items, label, cur, set) {
+    el.innerHTML = '<button aria-pressed="' + (cur === null) + '" data-v="">' + u("all") + "</button>" + items.map(function (v) { return '<button aria-pressed="' + (cur === v) + '" data-v="' + v + '">' + label(v) + "</button>"; }).join("");
+    Array.prototype.forEach.call(el.querySelectorAll("button"), function (b) {
+      b.onclick = function () { var v = b.dataset.v; set(v === "" ? null : (isNaN(+v) ? v : +v)); draw(); };
+    });
+  }
+  function draw() {
+    $("#stats").innerHTML = '<span class="pill">' + C.length + u("plan") + '</span><span class="pill">' + Object.keys(G).length + u("grp") + '</span><span class="pill">' + weeks.length + u("wk") + '</span><span class="pill lv">MySQL · PostgreSQL · Pentaho · Power BI</span>';
+    chips($("#fw"), weeks, function (w) { return "W" + w; }, fw, function (v) { fw = v; });
+    chips($("#fl"), levels, function (l) { return u("lv")[l]; }, fl, function (v) { fl = v; });
+    var html = "", n = 0;
+    Object.keys(G).forEach(function (k) {
+      var list = C.filter(function (p) { return p.group === k && (fw === null || p.week === fw) && (fl === null || p.level === fl); });
+      if (!list.length) return;
+      n += list.length;
+      html += '<div class="grp"><h2>' + k + " · " + esc(tr(G[k].name)) + " <span>" + esc(G[k].weeks) + "</span></h2><p class=\"d\">" + esc(tr(G[k].d)) + '</p><div class="cards">';
+      list.forEach(function (p) {
+        html += '<a class="card" href="plans/' + p.slug + '.html"><div class="top2"><b>' + p.id + "</b><span>W" + p.week + " · " + u("lv")[p.level] + "</span></div><h3>" + esc(tr(p.title)) + "</h3><p>" + esc(tr(p.sum)) + "</p></a>";
+      });
+      html += "</div></div>";
+    });
+    $("#groups").innerHTML = html;
+    $("#kosong").hidden = n > 0;
+    $("#jml").textContent = n + u("of") + C.length + u("plan");
+  }
+
+  /* pencari: cocokkan kata kunci soal dengan petunjuk tiap plan (ID dan EN sekaligus) */
+  var EXTRA = {
+    "A1": ["laporan", "lintas sistem", "gudang data", "kenapa", "olap", "oltp", "report", "data warehouse", "why"],
+    "A2": ["sumber", "dari mana", "banyak sumber", "csv", "json", "sources", "many sources"],
+    "A3": ["bus matrix", "conformed", "dimensi bersama", "gabung toko dan online", "shared dimension"],
+    "B1": ["grain", "satu baris", "tabel fakta", "rancang fakta", "fact table", "one row"],
+    "B2": ["stok", "saldo", "margin", "persen", "stock", "balance", "percent", "semi additive"],
+    "B3": ["per hari", "hari kosong", "akhir pekan", "tanggal", "per day", "weekend", "date dimension"],
+    "B4": ["star", "snowflake", "skema", "schema"],
+    "C1": ["profil", "kualitas data", "kosong", "variasi", "profiling", "data quality", "null"],
+    "C2": ["format", "spasi", "huruf besar", "tanggal teks", "seragam", "standardise", "date format", "trim"],
+    "C3": ["kode berbeda", "sku", "mapping", "pemetaan", "different codes", "lookup"],
+    "C4": ["duplikat", "dobel", "email", "pelanggan sama", "duplicate", "same customer", "dedup"],
+    "C5": ["reject", "tidak valid", "ditolak", "validasi", "rekonsiliasi", "invalid", "rejected", "validation", "reconcile"],
+    "D1": ["surrogate", "kunci dimensi", "tidak dikenal", "unknown", "key"],
+    "D2": ["timpa", "nomor hp", "koreksi", "overwrite", "scd 1", "scd1", "phone"],
+    "D3": ["pindah", "riwayat", "histori", "versi", "scd 2", "scd2", "moved", "history", "version"],
+    "D4": ["isi fakta", "load fakta", "baris hilang", "load fact", "missing rows"],
+    "D5": ["data baru saja", "inkremental", "watermark", "delta", "incremental", "only new"],
+    "D6": ["urutan", "jadwal", "kitchen", "job", "pentaho", "otomatis", "schedule", "order"],
+    "E1": ["subtotal", "rollup", "drill", "total", "hierarki", "hierarchy"],
+    "E2": ["pivot", "berdampingan", "slice", "dice", "matriks", "side by side", "matrix"],
+    "E3": ["terlaris", "top", "peringkat", "teratas", "ranking", "best selling", "each branch", "setiap cabang"],
+    "E4": ["kumulatif", "tahun lalu", "yoy", "tren", "pertumbuhan", "cumulative", "last year", "growth", "trend"],
+    "E5": ["kpi", "pelanggan unik", "per transaksi", "measure", "unique customers", "per transaction"],
+    "E6": ["dasbor", "dashboard", "grafik", "visual", "power bi", "chart"]
+  };
+  function has(t, k) {
+    var re = new RegExp("(^|[^a-z0-9])" + k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?=$|[^a-z0-9])");
+    return re.test(t);
+  }
+  function find(text) {
+    var t = " " + text.toLowerCase().replace(/\s+/g, " ") + " ";
+    if (t.trim().length < 4) return [];
+    return C.map(function (p) {
+      var hits = [], score = 0, seen = {}, cl = [];
+      (p.clues || []).forEach(function (c) { if (typeof c === "object") { cl.push({ k: c.id, show: tr(c) }); if (c.en) cl.push({ k: c.en, show: tr(c) }); } else cl.push({ k: c, show: c }); });
+      (EXTRA[p.id] || []).forEach(function (c) { cl.push({ k: c, show: c }); });
+      cl.forEach(function (o) {
+        var k = String(o.k).toLowerCase().replace(/…/g, " ").replace(/\s+/g, " ").trim();
+        if (!k || seen[k]) return; seen[k] = 1;
+        var parts = k.split(" ").filter(function (w) { return w.length > 2; });
+        var nw = k.split(" ").length, hit = false;
+        if (has(t, k)) { score += 2 * nw * nw + k.length / 10; hit = true; }
+        else if (parts.length > 1 && parts.every(function (w) { return has(t, w); })) { score += parts.length * parts.length; hit = true; }
+        if (hit && hits.indexOf(o.show) < 0) hits.push(o.show);
+      });
+      [p.title.id, p.title.en || ""].join(" ").toLowerCase().split(/[^a-z0-9]+/).forEach(function (w) { if (w.length > 4 && t.indexOf(w) >= 0) score += 0.5; });
+      return { p: p, s: score, h: hits };
+    }).filter(function (r) { return r.s > 0; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 5);
+  }
+  function results() {
+    var v = $("#soal").value, r = find(v);
+    $("#hasil").innerHTML = !v.trim() ? "" : r.length ? r.map(function (x) {
+      return '<a href="plans/' + x.p.slug + '.html"><span class="i">' + x.p.id + "</span><span>" + esc(tr(x.p.title)) + '</span><span class="why">' + esc(x.h.slice(0, 2).join(" · ")) + "</span></a>";
+    }).join("") : '<p class="empty">' + esc(u("none")) + "</p>";
+  }
+  var timer;
+  $("#soal").addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(results, 180); });
+
+  function i18n() {
+    document.documentElement.lang = LANG;
+    document.title = u("title");
+    Array.prototype.forEach.call(document.querySelectorAll("[data-i18n]"), function (el) { var v = el.getAttribute("data-" + LANG); if (v != null) el.innerHTML = v; });
+    $("#soal").placeholder = u("ph");
+    var lt = $("#ltog");
+    lt.innerHTML = ["id", "en"].map(function (k) { return '<button data-l="' + k + '" aria-pressed="' + (k === LANG) + '">' + k.toUpperCase() + "</button>"; }).join("");
+    Array.prototype.forEach.call(lt.querySelectorAll("button"), function (b) {
+      b.onclick = function () { if (b.dataset.l === LANG) return; LANG = b.dataset.l; store("dbp-lang", LANG); i18n(); draw(); results(); };
+    });
+  }
+  i18n(); draw();
+})();
+</script>
+</body>
+</html>

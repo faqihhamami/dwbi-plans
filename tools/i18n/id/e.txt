@@ -1,0 +1,457 @@
+## E1 (78)
+1| Roll-up dan drill-down
+2| <b>Roll-up</b> menaikkan tingkat ringkasan (produk → kategori → total); <b>drill-down</b> menurunkannya. Hierarkinya tersimpan di dimensi. <code>GROUP BY … WITH ROLLUP</code> (MySQL) atau <code>ROLLUP (…)</code> (PostgreSQL) menghasilkan subtotal dan total dalam satu kueri.
+3| Periksa: total ROLLUP harus sama dengan SUM(nilai_jual) dari fakta.
+4| subtotal
+5| total keseluruhan
+6| rincian
+7| turun ke detail
+8| hierarki
+9| Penjualan per produk, subtotal per kategori, dan total.
+10| Tingkat paling rinci: kategori × produk.
+11| detail
+12| <b>WITH ROLLUP</b> menambahkan baris <b>subtotal</b> per kategori (nama_brg NULL) setelah setiap kelompok.
+13| dengan subtotal
+14| Baris terakhir: <b>total keseluruhan</b> (kedua kolom NULL). Satu kueri memberi tiga tingkat: produk → kategori → semua.
+15| hasil ROLLUP
+16| TOTAL
+17| subtotal per kategori
+18| Drill-down
+19| Minuman paling laku; produk apa, dan transaksi mana?
+20| <b>Drill-down</b> dimulai dari ringkasan: Minuman paling besar.
+21| per kategori
+22| Turun satu tingkat ke produk di dalam Minuman. Hierarki kategori → produk tersimpan di dim_produk.
+23| Minuman per produk
+24| Turun lagi ke transaksi Kopi Sachet. <b>Roll-up</b> adalah arah sebaliknya: dari transaksi naik ke produk, kategori, total.
+25| transaksi Kopi Sachet
+26| Pastikan hierarki tersimpan di dimensi.
+27| kategori → produk di dim_produk; tahun → bulan → hari di dim_tanggal.
+28| GROUP BY dari tingkat atas ke bawah, lalu ROLLUP.
+29| Urutan kolom = urutan hierarki.
+30| Beri label baris subtotal.
+31| <code>GROUPING(kolom)</code> = 1 berarti baris subtotal.
+32| Untuk drill-down, tambahkan WHERE pada nilai yang dipilih dan turunkan GROUP BY satu tingkat.
+33| Di Power BI: hierarki di sumbu visual.
+34| pembuat subtotal
+35| Satu tingkat ringkasan per kolom.
+36| GROUPING()
+37| Membedakan NULL subtotal dari NULL data.
+38| jalur
+39| Kategori → produk; tahun → bulan → hari.
+40| Subtotal
+41| <code>GROUP BY a, b WITH ROLLUP</code>
+42| <code>GROUP BY ROLLUP (a, b)</code>
+43| Semua kombinasi
+44| tidak ada CUBE (pakai UNION)
+45| <code>GROUP BY CUBE (a, b)</code>
+46| ORDER BY bersama ROLLUP
+47| didukung sejak MySQL 8.0.12
+48| didukung
+49| NULL subtotal tertukar dengan NULL data
+50| Bila ada kategori yang memang NULL, barisnya terlihat sama dengan subtotal.
+51| Pakai GROUPING(); isi NULL data dengan 'Tidak dikenal' saat ETL.
+52| Menjumlahkan hasil ROLLUP lagi
+53| SUM kolom nilai pada hasil ROLLUP menghitung detail + subtotal + total: tiga kali lipat.
+54| Saring dengan GROUPING() sebelum dijumlah lagi.
+55| Urutan kolom ROLLUP terbalik
+56| <code>ROLLUP(nama_brg, kategori)</code> memberi subtotal per produk yang tidak berarti.
+57| Kolom tingkat atas lebih dulu.
+58| Hierarki tidak ada di dimensi
+59| Laporan menghitung kategori dengan CASE di setiap kueri.
+60| Simpan atribut hierarki di dimensi (star).
+61| Berapa baris hasil ROLLUP (detail + subtotal + total)?
+62| 7 baris produk + 5 subtotal kategori + 1 total = 13.
+63| Berapa subtotal Minuman?
+64| Air Mineral 77.600 + Teh 15.000 + Kopi 28.000.
+65| Fungsi untuk membedakan baris subtotal dari NULL data?
+66| GROUPING
+67| IFNULL
+68| NULLIF
+69| GROUPING(kolom) = 1 pada baris subtotal.
+70| Tulis kueri PostgreSQL penjualan per tipe kanal dan nama kanal dengan subtotal per tipe dan total.
+71| Roll-up
+72| Naik-turun hierarki.
+73| Slice, dice, pivot
+74| Mengiris dan memutar.
+75| Star schema
+76| Tempat hierarki disimpan.
+77| Peringkat
+78| Top-N di setiap tingkat.
+## E2 (78)
+1| Slice, dice, dan pivot
+2| <b>Slice</b> mengunci satu dimensi, <b>dice</b> mengunci beberapa dimensi, <b>pivot</b> memutar nilai sebuah dimensi menjadi kolom. Di SQL: slice/dice = WHERE pada atribut dimensi; pivot = <code>SUM(CASE WHEN … THEN nilai ELSE 0 END)</code> per kolom.
+3| Setiap pivot diakhiri dengan cek: jumlah kolom = total sebelum pivot.
+4| dibandingkan berdampingan
+5| per kolom
+6| hanya akhir pekan
+7| matriks
+8| pivot
+9| Pivot toko vs online
+10| Penjualan per kategori, toko dan online berdampingan.
+11| Data dalam bentuk <b>panjang</b>: satu baris per kategori × tipe kanal.
+12| bentuk panjang
+13| <b>Pivot</b>: setiap nilai tipe menjadi kolom lewat <code>SUM(CASE WHEN … THEN nilai ELSE 0 END)</code>.
+14| kolom toko
+15| Hasil pivot: satu baris per kategori, toko dan online berdampingan. Mudah dibandingkan dan siap dipindah ke visual matriks.
+16| Slice dan dice
+17| Penjualan akhir pekan, lalu akhir pekan di toko saja.
+18| <b>Slice</b>: kunci satu dimensi (akhir pekan saja), lihat sisanya.
+19| akhir pekan, semua kanal
+20| <b>Dice</b>: kunci dua dimensi atau lebih (akhir pekan <b>dan</b> toko). Kubus diiris menjadi kubus yang lebih kecil.
+21| akhir pekan, toko
+22| baris yang lolos
+23| Versi bug: COUNT dengan ELSE 0
+24| Berapa baris online per kategori?
+25| Menghitung baris online per kategori dengan COUNT + CASE … ELSE 0. COUNT menghitung semua nilai yang <b>bukan NULL</b>, dan 0 bukan NULL, jadi setiap baris terhitung.
+26| Roti tidak pernah dijual online
+27| Perbaikan: buang ELSE (hasilnya NULL dan tidak dihitung) atau pakai SUM(CASE … THEN 1 ELSE 0 END).
+28| hasil (benar)
+29| Slice/dice: saring di WHERE dengan atribut dimensi.
+30| akhir_pekan, tipe kanal, kategori.
+31| Pivot: satu SUM(CASE …) per nilai yang menjadi kolom.
+32| Nilai kolom harus diketahui sebelumnya.
+33| Untuk menghitung baris, pakai SUM(CASE … 1 ELSE 0) atau COUNT tanpa ELSE.
+34| COUNT menghitung 0.
+35| Periksa: jumlah semua kolom pivot = total.
+36| WHERE dimensi
+37| pengiris
+38| Slice (satu) atau dice (beberapa).
+39| pemutar
+40| Baris → kolom.
+41| visual matriks
+42| pivot di BI
+43| Baris dan kolom diisi dimensi.
+44| Agregat bersyarat
+45| <code>SUM(CASE WHEN … THEN x ELSE 0 END)</code>
+46| <code>SUM(x) FILTER (WHERE …)</code>
+47| Pivot otomatis
+48| ekstensi <code>tablefunc</code>: <code>crosstab()</code>
+49| COUNT menghitung angka 0; hasilnya sama dengan jumlah baris.
+50| COUNT tanpa ELSE, atau SUM(… 1 ELSE 0).
+51| Nilai kolom pivot baru tidak muncul
+52| Tipe kanal baru 'Reseller' tidak punya kolom; penjualannya tidak terlihat.
+53| Tambahkan kolom 'lainnya' (ELSE), atau pivot di tool BI.
+54| SUM tanpa ELSE 0 di MySQL
+55| Kategori tanpa penjualan online menampilkan NULL, bukan 0.
+56| ELSE 0, atau COALESCE di luar.
+57| Slice dengan teks yang salah ketik
+58| <code>WHERE akhir_pekan = 'ya'</code> di PostgreSQL mengembalikan 0 baris.
+59| Ambil nilai dari daftar; di BI pakai slicer.
+60| Berapa penjualan online kategori Minuman?
+61| ON-1002 Air Mineral 45.600.
+62| Pada versi bug, berapa nilai baris_online untuk Roti?
+63| Roti punya 2 baris fakta (toko); COUNT menghitung kedua angka 0.
+64| WHERE t.akhir_pekan = 'Ya' AND k.tipe = 'Toko' termasuk operasi apa?
+65| Slice
+66| Dice
+67| Pivot
+68| Drill-down
+69| Dua dimensi dikunci sekaligus.
+70| Tulis pivot MySQL: penjualan per kanal (baris) dengan kolom akhir_pekan 'Ya' dan 'Tidak'.
+71| Slice, dice, pivot
+72| Mengiris dan memutar.
+73| Roll-up
+74| Naik-turun hierarki.
+75| Dimensi tanggal
+76| Atribut untuk mengiris.
+77| Dasbor
+78| Pivot dan slice di BI.
+## E3 (69)
+1| Peringkat dan top-N per kelompok
+2| Untuk 'N teratas di <b>setiap</b> kelompok', beri nomor dengan <code>ROW_NUMBER()</code> atau <code>RANK() OVER (PARTITION BY kelompok ORDER BY nilai DESC)</code>, lalu saring di kueri luar. <code>LIMIT</code> memotong seluruh hasil, bukan per kelompok.
+3| Untuk setiap top-N, tanyakan: N per apa? Jawabannya adalah PARTITION BY.
+4| terlaris
+5| top 3
+6| peringkat
+7| per kanal
+8| tertinggi di setiap
+9| Top-2 per kanal
+10| Dua produk terlaris di setiap kanal.
+11| Langkah 1: penjualan per kanal × produk.
+12| agregat
+13| Langkah 2: <b>ROW_NUMBER() OVER (PARTITION BY kanal ORDER BY nilai DESC)</b> memberi nomor 1, 2, 3, … yang dimulai ulang di setiap kanal.
+14| dengan peringkat
+15| Langkah 3: saring peringkat ≤ 2 di kueri luar (fungsi window tidak bisa dipakai di WHERE yang sama). Dua produk teratas di <b>setiap</b> kanal.
+16| 2 per kanal
+17| Versi bug: LIMIT
+18| Sama, dengan ORDER BY … LIMIT 2.
+19| ORDER BY + LIMIT memotong <b>seluruh</b> hasil, bukan per kanal. Toko Bandung tidak muncul sama sekali.
+20| 2 baris total
+21| Top-4 produk Toko Bandung bila ada nilai seri.
+22| Toko Bandung: Roti Tawar dan Teh Botol sama-sama 15.000. <b>ROW_NUMBER</b> tetap memberi 4 dan 5 (siapa yang 4 ditentukan urutan lain). <b>RANK</b> memberi keduanya 4.
+23| seri
+24| Untuk 'top 4 produk Toko Bandung', ROW_NUMBER membuang salah satu produk yang seri tanpa alasan; RANK memasukkan keduanya (5 baris). Putuskan aturan seri bersama pengguna laporan.
+25| rnk <= 4
+26| Agregat dulu sampai satu baris per kelompok × item.
+27| GROUP BY kanal, produk.
+28| Tambahkan fungsi window dengan PARTITION BY kelompok.
+29| ORDER BY nilai DESC di dalam OVER.
+30| Saring di kueri luar.
+31| WHERE peringkat <= N; window tidak boleh di WHERE yang sama.
+32| Tentukan aturan seri.
+33| ROW_NUMBER (tepat N), RANK (bisa lebih), DENSE_RANK (tanpa lompatan).
+34| pengulang nomor
+35| Nomor dimulai lagi di setiap kanal.
+36| tepat N
+37| Nilai seri tetap dapat nomor berbeda.
+38| adil untuk seri
+39| Seri mendapat nomor sama.
+40| Fungsi window
+41| sejak lama (8.4+)
+42| Filter hasil window tanpa subquery
+43| tidak ada (QUALIFY tidak didukung)
+44| LIMIT untuk top-N per kelompok
+45| Memotong seluruh hasil; sebagian kelompok tidak muncul.
+46| Fungsi window di WHERE
+47| <code>WHERE ROW_NUMBER() OVER (…) &lt;= 2</code> ditolak.
+48| Bungkus dalam subquery atau CTE.
+49| ROW_NUMBER pada nilai seri tanpa aturan
+50| Produk yang masuk top-N berganti-ganti setiap kueri dijalankan.
+51| Tambahkan kolom pemecah seri, atau pakai RANK.
+52| PARTITION BY lupa
+53| Nomor berjalan di seluruh hasil; hasilnya sama dengan LIMIT.
+54| PARTITION BY kelompok.
+55| Berapa baris hasil top-2 per kanal?
+56| 3 kanal × 2.
+57| Produk terlaris di Toko Cimahi?
+58| Air Mineral 600ml
+59| Berapa baris bila top-4 Toko Bandung memakai RANK (rnk <= 4)?
+60| Dua produk seri di peringkat 4.
+61| Tulis kueri pelanggan (id_pelanggan) dengan belanja terbesar di setiap tipe kanal (Toko/Online), tanpa Non-member.
+62| Peringkat
+63| Top-N per kelompok.
+64| Running total
+65| Fungsi window lain.
+66| Deduplikasi
+67| Pola yang sama untuk membuang duplikat.
+68| Roll-up
+69| Ringkasan bertingkat.
+## E4 (70)
+1| Running total dan pertumbuhan tahun ke tahun
+2| Tren dibaca dengan dua alat. <b>Running total</b>: <code>SUM(…) OVER (ORDER BY tanggal)</code> di atas deret tanggal lengkap. <b>Year-over-year</b>: bandingkan dengan <b>bulan yang sama tahun lalu</b> (self-join atau LAG dengan PARTITION BY bulan), bukan dengan baris sebelumnya.
+3| Sebelum mempublikasikan angka YoY, cek satu baris dengan tangan: bulan apa dibandingkan dengan bulan apa?
+4| kumulatif
+5| sampai hari ini
+6| dibanding tahun lalu
+7| pertumbuhan
+8| tren
+9| Running total harian
+10| Penjualan kumulatif minggu pertama September.
+11| Penjualan harian semua kanal, dari dim_tanggal (B3) agar tidak ada hari yang hilang.
+12| harian
+13| <b>SUM(…) OVER (ORDER BY tanggal)</b> menjumlahkan dari hari pertama sampai baris yang sedang dibaca. Agregat di dalam agregat diperbolehkan karena window dihitung setelah GROUP BY.
+14| YoY dengan self-join
+15| Pertumbuhan penjualan dibanding bulan yang sama tahun lalu.
+16| Ringkasan bulanan (ribu rupiah) dua tahun, Juli–September.
+17| Setiap bulan 2026 dipasangkan dengan <b>bulan yang sama</b> tahun sebelumnya: tipe sama, bulan sama, tahun − 1.
+18| pasangan
+19| Pertumbuhan year-over-year: toko tumbuh tipis (4–10%), online <b>berlipat dua</b>.
+20| pertumbuhan YoY September
+21| Versi bug: LAG tanpa PARTITION BY bulan
+22| Tahun lalu diambil dengan LAG biasa.
+23| LAG mengambil nilai dari <b>baris sebelumnya</b>, bukan dari tahun lalu. Untuk Juli 2026, baris sebelumnya adalah September 2025.
+24| = Sep 2025, bukan Jul 2025
+25| Perbaikan: <code>PARTITION BY tipe, bulan ORDER BY tahun</code>, sehingga baris sebelumnya adalah bulan yang sama tahun lalu.
+26| hasil (benar)
+27| Mulai dari dim_tanggal agar deret lengkap.
+28| Hari tanpa penjualan bernilai 0, bukan hilang.
+29| Running total: SUM(agregat) OVER (ORDER BY tanggal).
+30| Tambahkan PARTITION BY untuk mulai ulang per bulan/kanal.
+31| YoY: pasangkan bulan yang sama tahun lalu.
+32| Self-join (tahun − 1) atau LAG … PARTITION BY bulan ORDER BY tahun.
+33| Hitung persen dengan pembagi tahun lalu.
+34| (ini − lalu) / lalu × 100; hati-hati pembagi 0.
+35| akumulator
+36| Jumlah berjalan.
+37| pengintip baris sebelumnya
+38| Hanya benar bila 'sebelumnya' = periode pembanding.
+39| pasangan YoY
+40| Self-join yang eksplisit dan mudah diuji.
+41| Window di atas agregat
+42| didukung
+43| Pembagian aman
+44| <code>x / NULLIF(y, 0)</code>
+45| LAG dianggap 'tahun lalu'
+46| LAG mengambil baris sebelumnya; dengan data Juli–September, Juli dibandingkan dengan September tahun lalu.
+47| PARTITION BY tipe, bulan ORDER BY tahun; atau self-join tahun − 1.
+48| Running total di atas deret bolong
+49| Hari tanpa penjualan hilang; grafik kumulatif tetap naik tetapi tanggalnya melompat.
+50| FROM dim_tanggal LEFT JOIN fakta.
+51| Pembagi nol
+52| Produk baru tidak punya penjualan tahun lalu.
+53| NULLIF(lalu, 0) dan tampilkan 'baru' di laporan.
+54| SAMEPERIODLASTYEAR tanpa tabel tanggal
+55| Measure DAX memberi kosong atau galat.
+56| Tandai dim_tanggal sebagai date table dan pastikan tanggal berurutan tanpa celah.
+57| Berapa penjualan kumulatif sampai 7 September?
+58| Sama dengan total fakta.
+59| Pertumbuhan YoY online September 2026?
+60| Pada versi bug, nilai 'tahun_lalu' untuk Toko Juli 2026?
+61| Baris sebelumnya adalah September 2025 (4.100), bukan Juli 2025 (4.200).
+62| Tulis running total penjualan per kanal (dimulai ulang di setiap kanal) urut tanggal.
+63| Running total & YoY
+64| Tren.
+65| Dimensi tanggal
+66| Fondasi deret waktu.
+67| Peringkat
+68| Fungsi window lain.
+69| Measure KPI
+70| Persen yang benar.
+## E5 (67)
+1| Measure KPI yang benar
+2| KPI seperti margin %, pelanggan unik, dan nilai per transaksi <b>tidak bisa dijumlah dari subtotal</b>. Definisikan sekali sebagai <b>measure</b> yang dihitung ulang di setiap tingkat: rasio dari jumlah, COUNT DISTINCT dari kunci alami (bukan surrogate key SCD2), dan pembagi sesuai grain.
+3| Tulis 'kamus KPI': nama, kalimat definisi, rumus SQL, rumus DAX, dan satu angka uji yang sudah dihitung dengan tangan.
+4| KPI
+5| pelanggan unik
+6| rata-rata per transaksi
+7| measure
+8| persentase
+9| Pelanggan unik tidak aditif
+10| Berapa pelanggan member per kanal, dan totalnya?
+11| Pelanggan per tipe kanal (tanpa Non-member).
+12| transaksi member
+13| Toko 4 pelanggan, online 2.
+14| per tipe
+15| Total pelanggan <b>bukan 4 + 2 = 6</b>, melainkan 5: Rina belanja di toko <b>dan</b> online. Jumlah unik adalah fakta <b>non-aditif</b>; total harus dihitung ulang, bukan dijumlahkan dari subtotal.
+16| total yang benar
+17| dijumlah (salah)
+18| Versi bug: COUNT DISTINCT surrogate key
+19| Pelanggan toko dihitung dari sk_pelanggan.
+20| Menghitung pelanggan dari <b>surrogate key</b>. Andi punya dua versi (sk 4 Bandung, sk 6 Cimahi) karena SCD2, sehingga ia terhitung dua kali.
+21| sk yang terhitung
+22| 5, seharusnya 4
+23| Nilai per transaksi
+24| Berapa rata-rata nilai belanja per transaksi?
+25| <b>AVG(nilai_jual)</b> merata-rata per <b>baris</b> (per barang), bukan per transaksi. Struk berisi dua barang dihitung dua kali.
+26| AVG per baris
+27| KPI 'nilai rata-rata per transaksi' = SUM(nilai) / COUNT(DISTINCT no_transaksi). Grain fakta menentukan pembaginya.
+28| Tulis definisi KPI dalam satu kalimat bersama pemilik laporan.
+29| "Nilai per transaksi = total penjualan / jumlah transaksi."
+30| Simpan komponen yang aditif di fakta.
+31| Hitung KPI dari komponen di setiap tingkat.
+32| Rasio dari SUM; COUNT DISTINCT dihitung ulang, tidak dijumlah.
+33| Uji satu tingkat dengan tangan.
+34| Total harus dihitung ulang, bukan penjumlahan subtotal.
+35| definisi tunggal
+36| Satu rumus dipakai semua visual.
+37| Kunci alami agar versi SCD2 tidak terhitung ganda.
+38| pembagi
+39| Grain fakta adalah barang; transaksi dihitung unik.
+40| Pembagian dengan hasil desimal
+41| <code>/</code> selalu desimal
+42| <code>int / int</code> dibulatkan ke bawah
+43| Menjumlahkan pelanggan unik dari subtotal
+44| Pelanggan yang belanja di dua kanal terhitung dua kali.
+45| COUNT DISTINCT dihitung ulang di setiap tingkat.
+46| COUNT DISTINCT surrogate key pada dimensi SCD2
+47| Pelanggan yang pindah kota terhitung sebagai dua orang.
+48| AVG pada fakta bergrain barang
+49| AVG(nilai_jual) memberi rata-rata per barang, bukan per transaksi.
+50| Measure dibuat ulang di setiap laporan
+51| Dua dasbor menampilkan margin berbeda untuk bulan yang sama.
+52| Satu measure di model semantik (Power BI dataset), dipakai bersama.
+53| Berapa pelanggan member unik di semua kanal?
+54| M01, M02, M03, M04, dan tono (online). Rina dihitung sekali.
+55| Hasil COUNT(DISTINCT sk_pelanggan) untuk toko (versi bug)?
+56| sk 1, 2, 3, 4, 6: Andi terhitung dua kali.
+57| Berapa nilai rata-rata per transaksi (dibulatkan)?
+58| 313.600 / 11 transaksi = 28.509.
+59| Tulis measure DAX 'Barang per Transaksi' (jumlah qty dibagi jumlah transaksi unik).
+60| Measure KPI
+61| Definisi tunggal.
+62| Jenis fakta
+63| Dasar teorinya.
+64| SCD tipe 2
+65| Penyebab hitung ganda.
+66| Dasbor
+67| Tempat measure ditampilkan.
+## E6 (89)
+1| Merancang dasbor: dari pertanyaan ke visual
+2| Dasbor yang baik dimulai dari <b>pertanyaan pengguna</b>, lalu memilih <b>measure</b> dan <b>visual</b> yang paling cepat dibaca: kartu untuk KPI, garis untuk tren, batang terurut untuk perbandingan, tabel untuk rincian, slicer untuk mengiris.
+3| Uji dasbor dengan pengguna: minta ia menjawab pertanyaannya dalam 10 detik. Kalau tidak bisa, ubah visualnya, bukan penjelasannya.
+4| dasbor
+5| visualisasi
+6| Power BI
+7| grafik apa
+8| laporan manajemen
+9| Menyusun dasbor penjualan
+10| Rancang dasbor penjualan mingguan untuk pemilik Toko Segar.
+11| 1 Pertanyaan: kanal mana yang tumbuh, dan produk apa yang laku?⏎2 Kartu KPI: penjualan, margin %, pelanggan unik, nilai per transaksi⏎3 Tren: penjualan harian dan kumulatif (garis)⏎4 Perbandingan: penjualan per kategori (batang mendatar, diurutkan)⏎5 Rincian: top-2 produk per kanal (tabel)⏎6 Filter: tanggal, kanal, kategori (slicer)
+12| Dasbor dimulai dari <b>pertanyaan</b>, bukan dari grafik yang tersedia. Satu dasbor = satu kelompok pengguna, beberapa pertanyaan.
+13| pengguna dan pertanyaan
+14| pengguna
+15| pertanyaan
+16| pemilik toko
+17| Kanal mana yang tumbuh?
+18| Produk apa yang laku di setiap kanal?
+19| kepala toko
+20| Hari apa paling ramai?
+21| Baris atas: 3–5 <b>kartu KPI</b>, masing-masing satu measure yang sudah didefinisikan (E5).
+22| kartu KPI
+23| Tren memakai <b>garis</b> di atas sumbu waktu yang lengkap (dim_tanggal).
+24| penjualan harian
+25| Perbandingan antar kategori: <b>batang mendatar, diurutkan</b> dari terbesar. Mata langsung menemukan yang terbesar dan terkecil.
+26| per kategori
+27| Tabel rincian di bawah, dan slicer untuk mengiris (E2). Susunan akhir:
+28| tata letak
+29| ┌──────────┬──────────┬──────────┬──────────┐⏎│ Penjualan│ Margin % │ Pelanggan│ Per trx  │⏎├──────────┴──────────┴────┬─────┴──────────┤⏎│ tren harian (garis)      │ per kategori   │⏎│                          │ (batang)       │⏎├──────────────────────────┴────────────────┤⏎│ top-2 produk per kanal (tabel)            │⏎└───────────────────────────────────────────┘⏎ slicer: tanggal · kanal · kategori
+30| Versi bug: grafik yang menyesatkan
+31| Grafik kategori yang tidak diurutkan dan sumbunya dipotong.
+32| Kategori tidak diurutkan (alfabetis)⏎Sumbu nilai dipotong mulai 40.000⏎7 warna berbeda tanpa arti⏎Tanpa judul yang menjawab pertanyaan
+33| Urutan alfabetis memaksa pembaca membandingkan panjang batang satu per satu.
+34| per kategori (alfabetis)
+35| Sumbu yang dipotong membuat Susu (71.500) terlihat <b>enam kali</b> Roti (45.000), padahal hanya 1,6 kali. Grafik batang harus mulai dari nol.
+36| sumbu mulai 40.000 (menyesatkan)
+37| Perbaikan: urutkan, mulai dari nol, satu warna (sorot hanya yang penting), dan judul berupa jawaban: "Minuman menyumbang 38% penjualan".
+38| Minuman menyumbang 38% penjualan
+39| Tulis pengguna dan 3–5 pertanyaannya.
+40| Satu dasbor, satu kelompok pengguna.
+41| Pilih measure untuk setiap pertanyaan.
+42| Measure dari kamus KPI (E5), bukan dihitung di visual.
+43| Pilih visual menurut jenis pertanyaan.
+44| Tren → garis; bandingkan → batang terurut; komposisi sedikit kategori → batang bertumpuk; detail → tabel.
+45| Tata letak: KPI di atas, tren dan perbandingan di tengah, rincian di bawah.
+46| Slicer di satu tempat yang konsisten.
+47| jawaban cepat
+48| Satu angka + pembanding (tahun lalu).
+49| garis
+50| tren
+51| Sumbu waktu lengkap.
+52| batang mendatar terurut
+53| perbandingan
+54| Mulai dari nol, label terbaca.
+55| Grafik tidak diurutkan
+56| Urutan alfabetis menyembunyikan peringkat.
+57| Urutkan menurut nilai.
+58| Sumbu batang dipotong
+59| Selisih kecil tampak besar.
+60| Batang selalu mulai dari 0; untuk selisih kecil pakai garis atau titik.
+61| Pie chart dengan banyak irisan
+62| Lebih dari 4–5 irisan sulit dibandingkan.
+63| Batang mendatar terurut.
+64| Terlalu banyak KPI
+65| 12 kartu di baris atas; tidak ada yang menonjol.
+66| 3–5 KPI yang menjawab pertanyaan pengguna.
+67| Visual terbaik untuk membandingkan penjualan 7 kategori?
+68| Pie chart
+69| Batang mendatar yang diurutkan
+70| Garis
+71| Peta
+72| Panjang batang paling mudah dibandingkan; urutan memperlihatkan peringkat.
+73| Berapa persen kontribusi Minuman terhadap total penjualan (dibulatkan)?
+74| Mengapa sumbu grafik batang harus mulai dari nol?
+75| Aturan Power BI
+76| Panjang batang mewakili nilai; memotong sumbu memperbesar selisih secara palsu
+77| Supaya warnanya rata
+78| Agar label muat
+79| Pembaca membandingkan panjang, bukan angka.
+80| Kepala toko Cimahi ingin tahu jam berapa toko paling ramai. Measure, dimensi, dan visual apa yang kamu usulkan? Apa yang perlu ditambahkan ke gudang data?
+81| measure  : jumlah transaksi = DISTINCTCOUNT(no_transaksi)⏎dimensi  : jam (0–23) → perlu dim_waktu atau kolom jam di fakta (dari waktu POS)⏎visual   : batang vertikal per jam (urut jam, bukan nilai), slicer kanal = Toko Cimahi
+82| Dasbor
+83| Penyajian.
+84| Measure KPI
+85| Isi kartu.
+86| Slice dan dice
+87| Interaksi.
+88| Asal semua angka di dasbor.
+89| RANCANGAN DASBOR · Penjualan Mingguan Toko Segar⏎pengguna : pemilik toko⏎pertanyaan:⏎  1. kanal mana yang tumbuh?            → Tumbuh YoY % per tipe (kartu + batang)⏎  2. produk apa yang laku per kanal?    → tabel top-2 (RANKX ≤ 2)⏎  3. hari apa paling ramai?             → garis penjualan harian⏎⏎halaman 1⏎  baris 1: kartu Penjualan · Margin % · Pelanggan Unik · Nilai per Transaksi⏎  baris 2: garis harian (kiri, 2/3) · batang kategori terurut (kanan, 1/3)⏎  baris 3: tabel top-2 produk per kanal⏎  slicer : tanggal (rentang) · kanal · kategori⏎⏎aturan visual: sumbu batang mulai 0 · satu warna dasar + satu warna sorot⏎               judul berupa jawaban · angka dengan pemisah ribuan

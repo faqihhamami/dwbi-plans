@@ -1,0 +1,409 @@
+## C1 (76)
+1| Profiling sumber sebelum ETL
+2| Sebelum menulis aturan ETL, <b>ukur</b> isi setiap sumber: jumlah baris, nilai kosong, jumlah nilai berbeda, distribusi nilai, dan kunci ganda. Profiling mengubah dugaan ("datanya agak berantakan") menjadi daftar masalah yang bisa dihitung.
+3| Profil setiap sumber baru, dan jalankan ulang profil yang sama setiap kali ETL berjalan. Angka yang tiba-tiba berubah adalah alarm pertama.
+4| cek kualitas data
+5| nilai kosong
+6| duplikat
+7| variasi penulisan
+8| profil kolom
+9| Profil kolom
+10| Seberapa bersih CSV member dari CRM?
+11| Profiling dimulai dengan <b>melihat</b>, bukan menebak. Sumber: CSV member dari CRM.
+12| <b>COUNT(*)</b> menghitung semua baris; <b>COUNT(kolom)</b> melewati NULL. Selisihnya = jumlah nilai kosong: 1 no_hp kosong.
+13| profil
+14| Ada <b>5 tulisan kota</b> untuk wilayah yang seharusnya hanya 2.
+15| Setelah huruf kecil dan spasi dirapikan masih tersisa 3 (bandung, bdg, cimahi). Artinya TRIM/LOWER saja tidak cukup; 'bdg' butuh <b>tabel atau aturan pemetaan</b> (C2).
+16| profil lengkap
+17| temuan → C2
+18| Pola nilai
+19| Variasi apa saja yang ada di kolom kota?
+20| Distribusi nilai memperlihatkan <b>setiap variasi</b> beserta jumlahnya. Tanda kutip dipakai agar spasi di akhir terlihat.
+21| pola nilai kota
+22| spasi di akhir
+23| singkatan
+24| Kunci ganda
+25| Adakah kode barang yang tercatat lebih dari sekali di CSV pemasok?
+26| Kunci yang seharusnya unik dikelompokkan. Setiap kelompok berisi lebih dari satu baris berarti duplikat.
+27| B003 muncul dua kali. Tanpa dibersihkan, setiap JOIN ke tabel ini menggandakan penjualan Roti (lihat A1).
+28| kunci ganda
+29| temuan → C4
+30| Hitung baris dan nilai kosong per kolom.
+31| <code>COUNT(*)</code> vs <code>COUNT(kolom)</code>.
+32| Hitung nilai berbeda, sebelum dan sesudah dirapikan.
+33| <code>COUNT(DISTINCT kolom)</code> vs <code>COUNT(DISTINCT LOWER(TRIM(kolom)))</code>.
+34| Lihat distribusi nilai untuk kolom kategori/kode.
+35| <code>GROUP BY kolom ORDER BY COUNT(*) DESC</code>.
+36| Uji keunikan kunci.
+37| <code>GROUP BY kunci HAVING COUNT(*) > 1</code>.
+38| COUNT(*) − COUNT(kolom)
+39| NULL per kolom.
+40| keragaman
+41| Bandingkan dengan jumlah yang seharusnya.
+42| pendeteksi duplikat
+43| Untuk kolom yang seharusnya unik.
+44| Uji pola teks
+45| <code>REGEXP '…'</code>
+46| <code>~ '…'</code> (tidak cocok: <code>!~</code>)
+47| Gabung teks
+48| <code>CONCAT(a, b)</code>
+49| <code>a || b</code>
+50| Profiling hanya dengan melihat 10 baris pertama
+51| Variasi 'BANDUNG ' ada di baris ke-4; di data asli bisa di baris ke-40.000.
+52| Pakai agregat atas seluruh tabel.
+53| Lupa spasi di akhir teks
+54| 'BANDUNG ' dan 'BANDUNG' terlihat sama di layar.
+55| Tampilkan dengan pembatas, atau bandingkan LENGTH dengan LENGTH(TRIM()).
+56| COUNT(kolom) dikira jumlah baris
+57| COUNT(no_hp) = 4, padahal barisnya 5.
+58| COUNT(*) untuk baris; COUNT(kolom) untuk nilai terisi.
+59| Tidak menyimpan hasil profil
+60| Bulan depan sumber berubah dan tidak ada pembanding.
+61| Simpan angka profil setiap kali ETL berjalan.
+62| Berapa nilai kota yang berbeda setelah LOWER(TRIM(kota))?
+63| bandung, bdg, cimahi. Singkatan 'bdg' perlu pemetaan.
+64| Kueri mana yang menemukan kode barang ganda?
+65| Kelompok berisi lebih dari satu baris = duplikat.
+66| Berapa baris src_online yang email-nya mengandung huruf besar?
+67| RINA@MAIL.ID.
+68| Tulis satu kueri profil untuk src_online: jumlah baris, jumlah email berbeda (apa adanya dan setelah LOWER), dan jumlah SKU berbeda.
+69| Profiling
+70| Mengukur.
+71| Standarisasi
+72| Memperbaiki format.
+73| Deduplikasi
+74| Membuang baris ganda.
+75| Inventaris sumber
+76| Daftar yang diukur di sini.
+## C2 (93)
+1| Seragamkan format: teks, kode, dan tanggal
+2| Data dari banyak sumber ditulis dengan cara berbeda. Seragamkan dalam dua langkah: <b>rapikan</b> (TRIM, UPPER) lalu <b>petakan</b> ke daftar nilai resmi. Untuk tanggal, ubah teks ke DATE dengan <b>pola yang sesuai sumbernya</b>, lalu uji rentangnya.
+3| Setiap aturan standarisasi disertai satu kueri uji: jumlah nilai berbeda sesudahnya, atau jumlah baris yang gagal.
+4| format berbeda
+5| huruf besar kecil
+6| spasi
+7| format tanggal
+8| seragamkan
+9| Seragamkan kolom kota dari CSV member.
+10| Lima tulisan kota dari CRM.
+11| Langkah 1: <b>TRIM</b> membuang spasi di tepi, <b>UPPER</b> menyeragamkan huruf. Variasi tinggal BANDUNG, BDG, CIMAHI.
+12| setelah UPPER(TRIM())
+13| Langkah 2: <b>pemetaan</b> ke daftar nilai resmi. Nilai di luar daftar tidak dibuang diam-diam, tetapi diberi label 'Tidak diketahui' agar terlihat.
+14| Tanggal teks → DATE
+15| Ubah tanggal toko online menjadi DATE.
+16| Tanggal dari toko online berupa <b>teks</b> berformat hari/bulan/tahun.
+17| Ubah ke tipe DATE dengan <b>pola yang sesuai</b>: <code>%d/%m/%Y</code> (MySQL) atau <code>DD/MM/YYYY</code> (PostgreSQL). Hasilnya bisa dicocokkan dengan dim_tanggal.
+18| Versi bug: pola tanggal tertukar
+19| Sama, dengan pola bulan/hari.
+20| Pola bulan/hari tertukar. Semua tanggal tetap valid (bulan 02, 04, 06, 07), jadi <b>tidak ada error</b>: pesanan 2 September tercatat 9 Februari.
+21| seharusnya 2026-09-02
+22| seharusnya 2026-09-04
+23| seharusnya 2026-09-06
+24| seharusnya 2026-09-07
+25| Akibatnya, saat dicocokkan dengan dim_tanggal September, semua pesanan online <b>tidak menemukan tanggal</b>. Uji sederhana: semua tanggal hasil konversi harus berada di rentang periode ekstrak.
+26| uji rentang
+27| Alur standarisasi member sebagai transformasi PDI.
+28| Di Pentaho PDI, standarisasi disusun sebagai <b>rangkaian step</b>. CSV member dibaca apa adanya.
+29| standarisasi_member.ktr
+30| keluaran step
+31| <b>String operations</b>: Trim type = both, Lower/Upper = upper.
+32| <b>Value mapper</b>: daftar nilai sumber → nilai tujuan. Isi kolom 'Default upon non-matching' dengan 'Tidak diketahui'.
+33| tabel Value mapper
+34| source value
+35| target value
+36| <b>Select values</b> mengganti nama kolom, lalu <b>Table output</b> menulis ke staging. Seluruh alur bisa dijalankan ulang setiap ekspor CSV baru datang.
+37| stg_member
+38| Rapikan dulu: TRIM dan UPPER/LOWER.
+39| Mengurangi variasi tanpa mengubah arti.
+40| Petakan ke daftar nilai resmi.
+41| CASE, tabel pemetaan, atau Value mapper; nilai asing diberi label, bukan dibuang.
+42| Untuk tanggal, tulis pola sesuai sumber.
+43| <code>%d/%m/%Y</code> ≠ <code>%m/%d/%Y</code>.
+44| Uji hasilnya.
+45| Jumlah nilai berbeda harus turun ke yang diharapkan; semua tanggal harus di rentang ekstrak.
+46| perapi
+47| Spasi dan huruf.
+48| CASE / Value mapper
+49| pemeta
+50| Variasi → nilai resmi.
+51| pengurai tanggal
+52| Teks → DATE dengan pola eksplisit.
+53| Teks → tanggal
+54| <code>STR_TO_DATE(s, '%d/%m/%Y')</code>
+55| <code>TO_DATE(s, 'DD/MM/YYYY')</code>
+56| Tanggal tidak valid
+57| NULL + warning (atau error di mode ketat)
+58| error: kueri berhenti
+59| Pola tanggal tertukar
+60| 02/09 dibaca 9 Februari. Semua nilai tetap valid, jadi tidak ada error.
+61| Pastikan pola dari contoh nyata; uji rentang tanggal.
+62| Nilai asing dibuang diam-diam
+63| ELSE NULL membuat member dengan kota baru hilang dari laporan per kota.
+64| ELSE 'Tidak diketahui', lalu pantau jumlahnya.
+65| Standarisasi di setiap laporan
+66| Analis A memetakan 'bdg', analis B lupa.
+67| Standarisasi sekali di ETL; laporan membaca hasil bersih.
+68| Mengubah data di sistem sumber
+69| ETL menulis balik ke CRM.
+70| Sumber hanya dibaca; perbaikan ditulis di staging dan dilaporkan ke pemilik sumber.
+71| Berapa nilai kota_std berbeda setelah aturan CASE di atas?
+72| Bandung dan Cimahi.
+73| Dengan pola tertukar, berapa pesanan online yang tanggalnya jatuh di luar September 2026?
+74| Kelima tanggal menjadi Februari, April, Juni, atau Juli.
+75| Pola MySQL yang benar untuk '02/09/2026' (2 September)?
+76| 'DD/MM/YYYY'
+77| Hari dulu, lalu bulan. 'DD/MM/YYYY' adalah pola PostgreSQL.
+78| CSV pemasok menulis kategori 'Minuman', 'minuman', 'MINUMAN', 'Susu '. Tulis ekspresi SQL yang menghasilkan 'Minuman' dan 'Susu' (huruf pertama besar).
+79| Standarisasi
+80| Format seragam.
+81| Pemetaan kode
+82| Kode berbeda antar sumber.
+83| Profiling
+84| Mengukur sebelum dan sesudah.
+85| Aturan kualitas
+86| Yang tidak bisa dipetakan.
+87| CSV file input
+88| String operations
+89| Value mapper
+90| kota → resmi
+91| rename
+92| Table output
+93| CSV file input     src_member.csv⏎String operations  kota: trim both, upper⏎Value mapper       BDG → Bandung, BANDUNG → Bandung, CIMAHI → Cimahi⏎Select values      ganti nama kota → kota_std⏎Table output       staging.stg_member
+## C3 (71)
+1| Tabel pemetaan kode antar sumber
+2| Bila dua sumber menamai barang yang sama dengan kode berbeda (B001 vs SKU-01), buat <b>tabel pemetaan</b> dan gabungkan dengan <b>LEFT JOIN</b>. Kode yang belum terpetakan harus tetap terlihat (NULL) untuk ditangani, bukan hilang karena INNER JOIN.
+3| Rekonsiliasi adalah uji termurah di ETL: COUNT dan SUM sebelum dan sesudah.
+4| kode berbeda
+5| padanan kode
+6| mapping
+7| cocokkan kode
+8| Cari kode barang (B…) untuk setiap pesanan online.
+9| Toko online memakai <b>SKU-01</b>, POS memakai <b>B001</b>. Jembatannya adalah <b>tabel pemetaan</b> yang dirawat bersama tim online: satu baris per SKU.
+10| Hasil: empat pesanan menemukan kode barang. <b>SKU-99</b> tidak ada di tabel pemetaan; LEFT JOIN mempertahankannya dengan kode_brg NULL supaya bisa ditangani (C5), bukan hilang.
+11| SKU baru, belum dipetakan
+12| Versi bug: INNER JOIN
+13| Sama, dengan JOIN biasa, lalu dijumlah.
+14| INNER JOIN hanya mempertahankan pesanan yang SKU-nya ada di tabel pemetaan.
+15| ON-1004 (25.000) <b>hilang tanpa jejak</b>. Penjualan online di gudang data lebih kecil dari laporan toko online, dan tidak ada yang tahu sebabnya.
+16| rekonsiliasi
+17| Pemetaan SKU dengan Stream lookup.
+18| Baca pesanan online.
+19| <b>Stream lookup</b> memuat map_sku ke memori dan mencari kode_brg untuk setiap baris. Bila tidak ketemu, kode_brg diisi NULL (atau nilai default).
+20| <b>Filter rows</b> memisahkan aliran: yang terpetakan ke staging, yang tidak ke tabel <code>dq_sku_baru</code> untuk dilengkapi tim online.
+21| dq_sku_baru
+22| Buat tabel pemetaan: satu baris per kode sumber.
+23| <code>map_sku(sku PRIMARY KEY, kode_brg)</code>; dirawat pemilik data.
+24| LEFT JOIN data sumber ke tabel pemetaan.
+25| Semua baris sumber tetap ada.
+26| Pisahkan yang tidak terpetakan.
+27| Ke tabel dq untuk dilengkapi; atau muat dengan sk 0 'Tidak dikenal'.
+28| Rekonsiliasi: total sebelum = total sesudah.
+29| Selisih berarti ada baris yang hilang.
+30| kamus
+31| Kode online → kode barang.
+32| penjaga baris
+33| Kode asing tetap muncul dengan NULL.
+34| daftar tindak lanjut
+35| Dikirim ke pemilik data untuk dipetakan.
+36| INNER JOIN ke tabel pemetaan
+37| Kode yang belum dipetakan hilang tanpa jejak.
+38| LEFT JOIN + tabel dq + rekonsiliasi.
+39| Tabel pemetaan tanpa PRIMARY KEY
+40| SKU-01 dipetakan dua kali; setiap pesanan SKU-01 menjadi dua baris.
+41| <code>sku PRIMARY KEY</code>.
+42| Pemetaan ditulis di CASE yang panjang
+43| Setiap SKU baru menuntut mengubah kode ETL.
+44| Simpan di tabel; pemilik data cukup menambah baris.
+45| Lupa rekonsiliasi
+46| Tanpa membandingkan total, kehilangan baris baru ketahuan saat rapat.
+47| Hitung SUM dan COUNT sebelum dan sesudah setiap JOIN.
+48| Berapa pesanan online yang kode_brg-nya NULL setelah LEFT JOIN?
+49| Berapa nilai penjualan online PAID yang hilang pada versi INNER JOIN?
+50| Step PDI yang paling sesuai untuk mencari kode di tabel kecil yang dimuat ke memori?
+51| Table output
+52| Stream lookup
+53| Sort rows
+54| Text file output
+55| Stream lookup membaca tabel referensi dari hop kedua dan mencarinya di memori.
+56| Pemasok mengirim kode 'BRS-RT' untuk Roti Tawar (B003). Tulis perintah yang menambahkan padanannya, lalu kueri yang memastikan tidak ada kode pemasok yang belum terpetakan (tabel src_kirim(kode_pemasok, qty)).
+57| Pemetaan kode
+58| Kode berbeda.
+59| Pencocokan pelanggan
+60| Tanpa tabel pemetaan; lewat atribut bersama.
+61| Aturan kualitas
+62| Menangani yang tidak terpetakan.
+63| Memuat fakta
+64| Kode tak dikenal → sk 0.
+65| Table input
+66| Filter rows
+67| kode_brg ada?
+68| stg_online
+69| lookup
+70| tidak
+71| Table input     src_online⏎Stream lookup   map_sku: sku → kode_brg⏎Filter rows     kode_brg IS NOT NULL ?⏎  ya → Table output     stg_online⏎  tidak → Table output  dq_sku_baru (untuk tim online)
+## C4 (75)
+1| Deduplikasi dan pencocokan pelanggan
+2| Orang atau barang yang sama bisa muncul berkali-kali, di satu sumber atau lintas sumber. Cocokkan lewat atribut bersama yang sudah <b>diseragamkan</b> (email huruf kecil), dan buang duplikat dengan <b>ROW_NUMBER() … = 1</b>.
+3| Setelah deduplikasi, uji keunikan lagi: GROUP BY kunci HAVING COUNT(*) > 1 harus kosong.
+4| duplikat
+5| pelanggan yang sama
+6| dobel
+7| cocokkan email
+8| Cocokkan lewat email
+9| Pembeli online mana yang sudah menjadi member?
+10| Pembeli online dikenali dari email. Rina muncul dua kali dengan tulisan berbeda.
+11| Email diseragamkan dengan LOWER, lalu dicocokkan dengan email member di CRM.
+12| Hasil: dua pelanggan berbeda. Rina dikenali sebagai M01 (dari dua pesanan). Tono <b>bukan member</b>: ia menjadi pelanggan baru dengan kunci <code>WEB:tono@mail.id</code> di dim_pelanggan.
+13| 2 pelanggan
+14| pelanggan baru (non-member)
+15| Versi bug: tanpa LOWER
+16| Sama, tanpa menyeragamkan huruf.
+17| Tanpa LOWER, 'RINA@MAIL.ID' tidak sama dengan 'rina@mail.id'. Hasilnya <b>tiga</b> pelanggan; Rina yang kedua dianggap orang baru.
+18| 3 pelanggan
+19| Rina lagi
+20| Buang baris ganda
+21| Ambil satu baris per kode barang dari CSV pemasok.
+22| <b>ROW_NUMBER() OVER (PARTITION BY kode_brg)</b> memberi nomor urut di dalam setiap kode. Baris pertama bernomor 1, duplikatnya 2, 3, …
+23| dengan nomor
+24| Ambil hanya rn = 1. Enam barang, satu baris masing-masing.
+25| Tentukan atribut pencocok yang ada di kedua sumber.
+26| Email, no_hp, NIK. Hindari nama saja.
+27| Seragamkan atribut itu di kedua sisi.
+28| LOWER(TRIM(email)); no_hp tanpa tanda baca.
+29| Cocokkan dengan LEFT JOIN.
+30| Yang tidak cocok menjadi entitas baru, bukan dibuang.
+31| Untuk duplikat dalam satu sumber, ROW_NUMBER() OVER (PARTITION BY kunci) lalu rn = 1.
+32| Tentukan urutan: baris terbaru atau terlengkap.
+33| kunci pencocok
+34| Atribut bersama yang diseragamkan.
+35| penomor
+36| 1 = baris yang disimpan.
+37| kunci pelanggan baru
+38| Untuk pembeli online yang bukan member.
+39| Satu baris per kelompok
+40| <code>ROW_NUMBER() … = 1</code>
+41| <code>DISTINCT ON (kunci)</code> atau ROW_NUMBER
+42| Bandingkan teks tanpa huruf besar-kecil
+43| collation bawaan sudah tidak peka
+44| peka; pakai <code>LOWER()</code> atau <code>ILIKE</code>
+45| Mencocokkan tanpa menyeragamkan
+46| RINA@MAIL.ID dianggap orang baru; jumlah pelanggan membengkak.
+47| LOWER(TRIM()) di kedua sisi.
+48| Unique rows tanpa Sort rows
+49| Step Unique rows di PDI hanya membandingkan baris yang bersebelahan.
+50| Sort rows dulu, atau pakai Unique rows (HashSet).
+51| Mencocokkan lewat nama
+52| Dua 'Andi' berbeda digabung menjadi satu.
+53| Pakai atribut yang unik: email, no_hp, NIK.
+54| Duplikat dibuang tanpa aturan urutan
+55| ROW_NUMBER tanpa ORDER BY yang jelas memilih baris acak.
+56| ORDER BY tanggal_update DESC (terbaru) atau kelengkapan.
+57| Berapa pelanggan online berbeda (PAID) setelah email diseragamkan?
+58| rina@mail.id dan tono@mail.id.
+59| Berapa baris src_produk setelah ROW_NUMBER() … rn = 1?
+60| 7 baris, B003 ganda → 6.
+61| Pembeli online 'tono@mail.id' tidak ada di CRM. Yang tepat?
+62| Dibuang dari fakta
+63| Dimasukkan sebagai pelanggan baru dengan kunci sendiri
+64| Digabung ke member pertama
+65| Diberi id_member M06 di CRM oleh ETL
+66| ETL tidak mengubah sumber; pelanggan baru dibuat di dim_pelanggan (WEB:tono@mail.id).
+67| CRM punya kolom no_hp dengan format '0812-1111', toko online menyimpan '+62 812 1111'. Tulis ekspresi MySQL yang menyeragamkan keduanya menjadi '08121111'.
+68| Deduplikasi
+69| Satu baris per entitas.
+70| Profiling
+71| Menemukan duplikat.
+72| SCD tipe 2
+73| Satu pelanggan, beberapa versi: bukan duplikat.
+74| Pemetaan kode
+75| Pencocokan lewat tabel.
+## C5 (89)
+1| Aturan kualitas data dan tabel reject
+2| Setiap baris sumber harus berakhir di salah satu tempat yang <b>tercatat</b>: dimuat, dimuat dengan catatan, atau ditolak ke tabel reject beserta alasannya. Jumlah ketiganya harus sama dengan jumlah baris sumber.
+3| Tiga angka setelah setiap ETL: masuk, dimuat, ditolak. Kalau tidak cocok, jangan publikasikan laporan.
+4| data tidak valid
+5| reject
+6| ditolak
+7| validasi
+8| rekonsiliasi
+9| Nasib setiap baris
+10| Terapkan aturan kualitas pada pesanan online.
+11| Aturan kualitas ditulis sebagai <b>CASE berurutan</b>: aturan pertama yang cocok menentukan nasib baris.
+12| Aturan 1: pesanan yang bukan PAID <b>tidak dimuat</b>; itu bukan penjualan. ON-1003.
+13| aturan 1
+14| Aturan 2: SKU tidak dikenal tetap <b>dimuat</b> (uangnya nyata) dengan produk 'Tidak dikenal' (sk 0), dan <b>dicatat</b> untuk tindak lanjut. ON-1004.
+15| aturan 2
+16| Sisanya lolos. Hitung per hasil: 3 + 1 + 1 = 5, <b>sama dengan baris sumber</b>. Setiap baris punya nasib yang tercatat.
+17| cocok
+18| total 5 = baris sumber
+19| Versi bug: disaring diam-diam
+20| Aturan diselipkan ke WHERE dan JOIN.
+21| Semua aturan diselipkan ke WHERE dan JOIN. Baris yang gagal <b>lenyap</b>.
+22| 5 baris masuk, 3 keluar. Dua baris hilang dan tidak ada catatan mengapa; yang satu (ON-1004) seharusnya tetap dihitung sebagai penjualan.
+23| Data validator dengan error handling.
+24| Baca pesanan dan petakan SKU (C3).
+25| validasi_online.ktr
+26| <b>Data validator</b>: setiap aturan diisi sebagai validasi (status harus salah satu dari daftar 'PAID'; qty minimal 1). Centang <i>Report all errors</i> agar satu baris bisa membawa beberapa alasan.
+27| Klik kanan step → <b>Define error handling</b>: baris gagal dialirkan ke <code>dq_reject</code> lengkap dengan kode dan deskripsi galat. Aliran utama tetap jalan.
+28| dq_reject
+29| dicatat
+30| status bukan PAID
+31| Tulis aturan sebagai daftar berurutan.
+32| Bukan penjualan → tidak dimuat; kode asing → dimuat sk 0 + catat; selebihnya lolos.
+33| Beri setiap baris label hasil.
+34| CASE di SQL, Data validator + error handling di PDI.
+35| Tulis baris yang ditolak ke tabel reject beserta alasan dan waktu.
+36| Bisa ditindaklanjuti pemilik sumber.
+37| Rekonsiliasi: dimuat + catatan + ditolak = sumber.
+38| Jalankan setiap kali ETL berjalan.
+39| aturan
+40| penyaring
+41| Ditulis eksplisit, bukan terselip di WHERE.
+42| arsip penolakan
+43| order_id, alasan, waktu.
+44| uji akhir
+45| Tidak ada baris yang hilang tanpa jejak.
+46| Waktu sekarang sebagai default
+47| <code>DEFAULT CURRENT_TIMESTAMP</code>
+48| <code>DEFAULT now()</code>
+49| Aturan terselip di WHERE dan INNER JOIN
+50| Baris gagal hilang tanpa catatan.
+51| Label hasil + tabel reject + rekonsiliasi.
+52| Menolak baris yang seharusnya dimuat
+53| SKU tak dikenal ditolak, padahal uangnya nyata; total penjualan menjadi terlalu kecil.
+54| Muat dengan sk 0 'Tidak dikenal' dan catat untuk diperbaiki.
+55| Tabel reject tanpa alasan dan waktu
+56| Tidak bisa ditindaklanjuti.
+57| Simpan sumber, kunci, alasan, waktu.
+58| Tidak ada yang membaca tabel reject
+59| Tabel reject membengkak berbulan-bulan.
+60| Kirim ringkasannya ke pemilik sumber setelah setiap ETL.
+61| Berapa pesanan online yang berakhir 'lolos'?
+62| Mengapa ON-1004 (SKU-99) dimuat, bukan ditolak?
+63| Karena nilainya kecil
+64| Karena penjualannya nyata; hanya produknya belum dikenali
+65| Karena statusnya CANCELLED
+66| Karena email-nya huruf besar
+67| Uang 25.000 benar-benar diterima; produk ditandai sk 0 dan dicatat.
+68| Di PDI, bagaimana baris yang gagal Data validator diarahkan ke tabel lain?
+69| Lewat Filter rows
+70| Klik kanan step → Define error handling
+71| Dengan Sort rows
+72| Tidak bisa; transformasi berhenti
+73| Error handling membuat hop galat (garis merah) beserta kolom nrErrors dan errDesc.
+74| Tambahkan aturan: qty online di atas 100 dianggap mencurigakan (tetap dimuat, tetapi dicatat). Tulis CASE-nya.
+75| Aturan kualitas
+76| Nasib setiap baris.
+77| Pemetaan kode
+78| Sumber baris sk 0.
+79| Memuat fakta
+80| Uji yang sama di tahap load.
+81| Job Pentaho
+82| Hentikan job bila rekonsiliasi gagal.
+83| Table input
+84| Stream lookup
+85| Data validator
+86| Table output
+87| stg_online
+88| error
+89| Table input      src_online⏎Stream lookup    map_sku → kode_brg⏎Data validator   status = PAID, qty > 0⏎  lolos → Table output stg_online⏎  gagal → Table output dq_reject (+ alasan, waktu)

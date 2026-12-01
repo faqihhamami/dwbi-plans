@@ -1,0 +1,474 @@
+## D1 (72)
+1| Surrogate key dan baris 'tidak dikenal'
+2| Dimensi memakai <b>surrogate key</b> (angka urut buatan gudang data), bukan kode sumber. Alasannya: kode berbeda antar sumber, kode sumber bisa dipakai ulang, dan SCD tipe 2 butuh beberapa baris untuk satu kode. Sediakan baris <b>0 = Tidak dikenal</b>.
+3| Surrogate key tidak boleh terlihat di laporan. Pengguna melihat nama dan kode; mesin menghubungkan lewat sk.
+4| kunci dimensi
+5| sk_
+6| id buatan
+7| kode berbeda antar sumber
+8| tidak dikenal
+9| Dua kode, satu kunci
+10| Bagaimana B001 dan SKU-01 menjadi satu produk di gudang data?
+11| Setiap baris dimensi diberi <b>surrogate key</b>: angka urut tanpa arti bisnis (sk_produk), dibuat oleh gudang data sendiri.
+12| Kode POS (B001) dan kode online (SKU-01) menunjuk <b>satu</b> sk_produk. Fakta hanya menyimpan sk_produk, jadi penjualan toko dan online otomatis bersatu.
+13| kunci alami → surrogate key
+14| Baris <b>sk_produk = 0</b> disiapkan sejak awal untuk 'Tidak dikenal'. Fakta dengan kode asing tetap bisa dimuat tanpa melanggar FOREIGN KEY.
+15| baris cadangan
+16| Versi bug: kode sumber sebagai PRIMARY KEY
+17| Apa yang terjadi bila id_pelanggan dipakai sebagai kunci dimensi?
+18| Andi pindah dari Bandung ke Cimahi; dimensi menyimpan <b>dua versi</b> (D3). Kunci alami M04 muncul dua kali.
+19| Kalau id_pelanggan dijadikan PRIMARY KEY, versi kedua <b>ditolak</b> dan riwayat tidak bisa disimpan. Surrogate key memisahkan identitas baris gudang dari kode sumber.
+20| dengan surrogate key
+21| Tambahkan kolom sk_… sebagai PRIMARY KEY dimensi.
+22| AUTO_INCREMENT / IDENTITY, atau sequence di ETL.
+23| Simpan kode sumber sebagai atribut biasa.
+24| kode_brg, id_pelanggan: untuk lookup, bukan untuk relasi.
+25| Sisipkan baris 0 'Tidak dikenal' sebelum muatan pertama.
+26| Dipakai saat lookup gagal.
+27| Fakta hanya menyimpan surrogate key.
+28| FOREIGN KEY fakta → dimensi tetap terjaga.
+29| kunci gudang
+30| Tidak punya arti; tidak pernah berubah.
+31| kunci alami
+32| Dipakai saat lookup dari sumber.
+33| cadangan
+34| Untuk kode yang belum dikenal.
+35| Kunci otomatis
+36| <code>AUTO_INCREMENT</code>
+37| <code>GENERATED … AS IDENTITY</code> / <code>SERIAL</code>
+38| Menyisipkan nilai 0 ke kolom otomatis
+39| butuh <code>NO_AUTO_VALUE_ON_ZERO</code>
+40| boleh dengan <code>BY DEFAULT</code>
+41| Kode sumber sebagai PRIMARY KEY dimensi
+42| SCD tipe 2 mustahil; kode yang dipakai ulang sumber menimpa barang lain.
+43| Surrogate key + kode sumber sebagai atribut UNIQUE (untuk SCD1) atau tidak unik (SCD2).
+44| Tidak ada baris 'tidak dikenal'
+45| Fakta dengan kode asing ditolak FOREIGN KEY, atau ETL memakai INNER JOIN dan membuangnya.
+46| Sisipkan sk 0 sebelum muatan pertama.
+47| Surrogate key diberi arti
+48| sk 1–999 untuk minuman, 1000+ untuk makanan; begitu kategori berubah, kunci ikut 'salah'.
+49| Surrogate key tidak punya arti; makna ada di atribut.
+50| Memuat ulang dimensi dengan TRUNCATE
+51| Surrogate key berubah, fakta lama menunjuk barang yang salah.
+52| Muat dimensi secara inkremental (Combination lookup/update).
+53| Berapa sk_produk berbeda yang dimiliki Air Mineral (B001 / SKU-01)?
+54| Satu: sk_produk 1. Kedua kode dipetakan ke baris yang sama.
+55| Kunci alami mana yang punya lebih dari satu baris di dim_pelanggan?
+56| NON
+57| WEB:tono@mail.id
+58| Andi: versi Bandung dan versi Cimahi.
+59| Untuk apa baris sk_produk = 0?
+60| Total keseluruhan
+61| Menampung fakta yang kode produknya tidak dikenal
+62| Produk yang dihapus
+63| Header tabel
+64| Fakta tetap dimuat dan tetap memenuhi FOREIGN KEY.
+65| Tulis CREATE TABLE dim_kanal dengan surrogate key dan baris 0 (MySQL).
+66| Kunci gudang.
+67| SCD tipe 2
+68| Alasan terkuat surrogate key.
+69| Memuat fakta
+70| Memakai baris 0.
+71| Pemetaan kode
+72| Dua kode, satu sk.
+## D2 (73)
+1| SCD tipe 1: timpa nilai lama
+2| Atribut dimensi berubah di sumber (Slowly Changing Dimension). Pada <b>SCD tipe 1</b>, nilai lama <b>ditimpa</b>: cocok untuk koreksi dan atribut yang riwayatnya tidak dianalisis (no_hp, ejaan nama). Jangan dipakai untuk atribut yang menjadi dasar laporan historis.
+3| Buat tabel keputusan: atribut × tipe SCD, disetujui pemilik laporan. Tempel di dokumentasi dimensi.
+4| perubahan data master
+5| timpa
+6| koreksi
+7| update dimensi
+8| nomor HP berubah
+9| Timpa no_hp
+10| Ekstrak CRM baru datang. Perbarui no_hp di dim_pelanggan.
+11| Ekstrak CRM tanggal 5 September dibandingkan dengan ekstrak sebelumnya, kolom per kolom.
+12| ekstrak lama
+13| ekstrak 5 Sept
+14| Satu perubahan no_hp: Maya melengkapi nomornya. <code>COALESCE(…, '')</code> diperlukan karena <code>NULL &lt;&gt; '0812-5555'</code> tidak bernilai benar.
+15| perubahan
+16| <b>SCD tipe 1</b>: nilai lama <b>ditimpa</b>. No_hp hanya untuk menghubungi pelanggan; riwayat nomor lama tidak dibutuhkan laporan.
+17| dim_pelanggan (sesudah)
+18| Versi bug: kota ikut ditimpa
+19| Kota Andi berubah, diperlakukan sebagai SCD tipe 1.
+20| Kota Andi ditimpa menjadi Cimahi. Tidak ada error.
+21| dim_pelanggan M04 (ditimpa)
+22| Laporan per kota: belanja Andi tanggal 2 September (35.000, saat ia masih tinggal di Bandung) <b>pindah ke Cimahi</b>. Angka bulan lalu berubah setiap kali pelanggan pindah.
+23| per kota (ditimpa)
+24| seharusnya
+25| Untuk setiap atribut dimensi, putuskan tipe SCD-nya.
+26| Riwayat dianalisis? Tipe 2. Hanya koreksi? Tipe 1.
+27| Bandingkan ekstrak baru dengan isi dimensi.
+28| Waspadai NULL: pakai COALESCE atau IS DISTINCT FROM.
+29| UPDATE hanya baris yang berubah.
+30| Laporan 'Rows matched' harus sama dengan jumlah perubahan.
+31| Catat jumlah perubahan di log ETL.
+32| Lonjakan tiba-tiba = tanda masalah di sumber.
+33| SCD tipe 1
+34| Tanpa riwayat. no_hp, email, ejaan.
+35| SCD tipe 2
+36| versi baru
+37| Dengan riwayat. Kota, segmen, kategori (D3).
+38| pembanding aman NULL
+39| PostgreSQL; MySQL: <code>NOT (a &lt;=&gt; b)</code>.
+40| Bandingkan dengan aman terhadap NULL
+41| <code>a &lt;=&gt; b</code>
+42| <code>a IS NOT DISTINCT FROM b</code>
+43| UPDATE dengan JOIN
+44| <code>UPDATE a JOIN b ON … SET …</code>
+45| <code>UPDATE a SET … FROM b WHERE …</code>
+46| SCD tipe 1 untuk atribut historis
+47| Penjualan masa lalu berpindah kota setiap kali pelanggan pindah.
+48| Kota, segmen, kategori: SCD tipe 2.
+49| Perbandingan tidak aman terhadap NULL
+50| <code>d.no_hp &lt;&gt; b.no_hp</code> tidak mendeteksi perubahan dari NULL.
+51| COALESCE, <code>&lt;=&gt;</code>, atau IS DISTINCT FROM.
+52| UPDATE semua baris setiap malam
+53| Tidak salah hasilnya, tetapi log perubahan menjadi tidak berarti dan beban server tinggi.
+54| Hanya baris yang berubah.
+55| Keputusan SCD diambil programmer sendiri
+56| Pengguna laporan ternyata butuh riwayat segmen pelanggan.
+57| Putuskan tipe SCD per atribut bersama pemilik laporan.
+58| Berapa member yang no_hp-nya berubah antara dua ekstrak?
+59| Hanya Maya (NULL → 0812-5555).
+60| Jika kota ditimpa (SCD1), berapa penjualan member yang tercatat di Cimahi?
+61| Sari 36.000 + seluruh belanja Andi 65.000 = 101.000. Yang benar 66.000.
+62| Atribut mana yang paling tepat diperlakukan SCD tipe 1?
+63| Kota tempat tinggal
+64| Segmen pelanggan (reguler/gold)
+65| Koreksi ejaan nama
+66| Kategori produk
+67| Koreksi tidak punya makna historis.
+68| Tulis UPDATE MySQL untuk memperbaiki ejaan nama_brg di dim_produk dari stg_produk (SCD tipe 1), hanya baris yang berubah.
+69| Timpa.
+70| Simpan riwayat.
+71| Prasyarat SCD2.
+72| Standarisasi
+73| Bandingkan nilai yang sudah seragam.
+## D3 (73)
+1| SCD tipe 2: simpan riwayat dengan versi
+2| Pada <b>SCD tipe 2</b>, perubahan atribut membuat <b>baris versi baru</b> dengan surrogate key baru; versi lama ditutup dengan tanggal berakhir. Fakta menunjuk versi yang berlaku <b>pada tanggal transaksi</b>, sehingga laporan masa lalu tidak ikut berubah.
+3| Uji setiap malam: setiap kunci alami punya tepat satu versi aktif, dan rentang versinya tidak tumpang tindih.
+4| riwayat
+5| pindah kota
+6| versi
+7| berlaku mulai
+8| histori pelanggan
+9| Tutup versi, sisipkan versi baru
+10| Andi pindah ke Cimahi per 5 September. Simpan riwayatnya.
+11| Ekstrak 5 September: kota Andi (setelah diseragamkan) berubah dari Bandung ke Cimahi. Kota adalah atribut <b>SCD tipe 2</b>: riwayatnya dianalisis.
+12| perubahan kota
+13| Langkah 1: versi lama <b>tidak dihapus</b>, hanya ditutup: berlaku_sampai = sehari sebelum perubahan, aktif = 0.
+14| ditutup
+15| Langkah 2: versi baru disisipkan dengan <b>surrogate key baru</b> (6), berlaku mulai 5 September sampai '9999-12-31'.
+16| 2 versi
+17| Lookup berdasarkan tanggal
+18| Versi mana yang dipakai fakta transaksi Andi?
+19| Saat memuat fakta, transaksi Andi dicari versinya.
+20| transaksi M04
+21| Lookup memakai <b>kunci alami + tanggal transaksi</b>: versi yang rentang berlakunya mencakup tanggal itu.
+22| S003 (2 September) mendapat versi Bandung (sk 4); S006 (6 September) mendapat versi Cimahi (sk 6). Laporan masa lalu tidak berubah ketika pelanggan pindah.
+23| Versi bug: lookup ke versi aktif saja
+24| Lookup dengan aktif = 1 saat memuat ulang fakta.
+25| Lookup hanya ke versi <b>aktif</b>. Ini benar untuk transaksi <i>hari ini</i>, tetapi salah saat memuat ulang atau memuat data yang terlambat datang.
+26| seharusnya sk 4 Bandung
+27| Tambahkan kolom berlaku_mulai, berlaku_sampai, aktif.
+28| Versi terbuka: berlaku_sampai = '9999-12-31', aktif = 1.
+29| Deteksi perubahan pada atribut SCD2 saja.
+30| Perubahan no_hp (SCD1) tidak membuat versi.
+31| Tutup versi lama, lalu sisipkan versi baru.
+32| Dalam satu transaksi; surrogate key baru.
+33| Lookup fakta dengan kunci alami + tanggal transaksi.
+34| <code>tgl BETWEEN berlaku_mulai AND berlaku_sampai</code>.
+35| berlaku_mulai / sampai
+36| rentang versi
+37| Tidak boleh tumpang tindih untuk satu kunci alami.
+38| penanda versi terbaru
+39| Untuk laporan 'kondisi sekarang'.
+40| identitas versi
+41| Satu kunci alami, banyak sk.
+42| Kemarin
+43| <code>CURDATE() - INTERVAL 1 DAY</code>
+44| <code>CURRENT_DATE - 1</code>
+45| Transaksi
+46| <code>START TRANSACTION … COMMIT</code>
+47| <code>BEGIN … COMMIT</code>
+48| Lookup fakta ke versi aktif saja
+49| Benar untuk muatan harian, salah untuk muat ulang dan data terlambat.
+50| Lookup dengan tanggal transaksi.
+51| Rentang versi tumpang tindih
+52| Versi lama ditutup tanggal 5, versi baru mulai tanggal 5: transaksi tanggal 5 cocok ke dua versi dan fakta terduplikasi.
+53| berlaku_sampai = berlaku_mulai versi baru − 1 hari; uji tumpang tindih.
+54| Semua atribut dijadikan SCD2
+55| Setiap koreksi ejaan membuat versi baru; dimensi membengkak.
+56| SCD2 hanya untuk atribut yang riwayatnya dianalisis.
+57| Menutup versi tanpa transaksi
+58| UPDATE berhasil, INSERT gagal: pelanggan tidak punya versi aktif.
+59| Bungkus keduanya dalam satu transaksi.
+60| Berapa versi yang dimiliki M04 di dim_pelanggan?
+61| Bandung (sk 4) dan Cimahi (sk 6).
+62| Versi mana yang dipakai untuk transaksi S003 (2 September)?
+63| 2 September berada di rentang 2026-09-01 s.d. 2026-09-04.
+64| Berapa penjualan member di Cimahi yang benar setelah SCD2?
+65| Sari 36.000 + Andi versi Cimahi 30.000.
+66| Tulis kueri uji yang menemukan kunci alami dengan lebih dari satu versi aktif.
+67| SCD tipe 2
+68| Riwayat.
+69| SCD tipe 1
+70| Tanpa riwayat.
+71| Memuat fakta
+72| Lookup versi.
+73| Prasyarat.
+## D4 (89)
+1| Memuat fakta: lookup surrogate key
+2| Memuat fakta = mengganti setiap kode sumber dengan <b>surrogate key</b> dimensi lewat lookup. Pakai <b>LEFT JOIN + COALESCE(sk, 0)</b> agar tidak ada baris yang hilang, lookup SCD2 dengan tanggal transaksi, lalu <b>rekonsiliasi</b> jumlah baris dan nilai.
+3| Setiap tabel fakta punya satu kueri rekonsiliasi yang dijalankan otomatis setelah muatan.
+4| isi tabel fakta
+5| lookup
+6| load fakta
+7| baris hilang
+8| rekonsiliasi
+9| POS → fakta
+10| Muat penjualan POS ke fakta_penjualan.
+11| Baris sumber: detail struk POS digabung dengan header-nya. 10 baris.
+12| sumber
+13| 10 baris
+14| Lookup produk: kode_brg → sk_produk. LEFT JOIN + COALESCE(…, 0) memastikan baris tidak hilang bila kode tidak dikenal.
+15| lookup produk
+16| Lookup pelanggan dengan <b>tanggal</b> (SCD2). Transaksi tanpa member (NULL) mendapat sk 0 'Non-member'.
+17| lookup pelanggan
+18| non-member → 0
+19| SCD2
+20| Hasil masuk ke fakta: hanya surrogate key dan angka.
+21| fakta_penjualan (POS)
+22| <b>Rekonsiliasi</b>: jumlah baris dan jumlah nilai di sumber harus sama dengan di fakta.
+23| cocok
+24| Versi bug: INNER JOIN di bagian online
+25| Muat penjualan online dengan JOIN biasa.
+26| Bagian online dimuat dengan <b>INNER JOIN</b> ke tabel pemetaan dan dimensi produk.
+27| hasil online
+28| Fakta berisi 13 baris, bukan 14. ON-1004 (25.000) hilang. Rekonsiliasi langsung menangkapnya; tanpa rekonsiliasi, selisih ini baru ketahuan saat laporan dibandingkan dengan mutasi rekening.
+29| tidak cocok
+30| Transformasi fakta dengan step lookup.
+31| Baca staging POS.
+32| <b>Database lookup</b> mencari sk_produk; isi <i>Default</i> = 0 agar kode asing tidak membuat baris hilang.
+33| <b>Dimension lookup/update</b> dengan <i>Update the dimension</i> = N berfungsi sebagai lookup SCD2: kunci alami + kolom tanggal transaksi → versi yang berlaku.
+34| Lookup kanal, lalu tulis ke fakta. Jalankan kueri rekonsiliasi sesudahnya (D6).
+35| Muat semua dimensi terlebih dahulu.
+36| Fakta hanya bisa menunjuk sk yang sudah ada.
+37| Untuk setiap dimensi, LEFT JOIN dari kode sumber ke dimensi.
+38| SCD2: tambahkan syarat tanggal BETWEEN.
+39| COALESCE(sk, 0) untuk lookup yang gagal.
+40| Catat jumlahnya; idealnya kecil dan ditindaklanjuti.
+41| Rekonsiliasi COUNT dan SUM sumber vs fakta.
+42| Hentikan job bila berbeda.
+43| penerjemah
+44| kode sumber → sk.
+45| jaring pengaman
+46| Tidak ada baris yang hilang.
+47| bukti
+48| Baris dan nilai sama di kedua sisi.
+49| Tanggal → angka YYYYMMDD
+50| <code>DATE_FORMAT(waktu, '%Y%m%d')</code>
+51| <code>TO_CHAR(waktu, 'YYYYMMDD')::int</code>
+52| Ambil tanggal dari datetime
+53| <code>DATE(waktu)</code>
+54| <code>waktu::date</code>
+55| INNER JOIN ke dimensi
+56| Baris dengan kode yang tidak dikenal hilang dari fakta.
+57| Lookup SCD2 tanpa tanggal
+58| Satu transaksi cocok dengan dua versi pelanggan: fakta terduplikasi.
+59| Tambahkan BETWEEN berlaku_mulai AND berlaku_sampai.
+60| Memuat fakta sebelum dimensi
+61| Pelanggan baru belum punya sk; fakta mendapat sk 0.
+62| Urutan job: dimensi dulu, fakta kemudian (D6).
+63| Tidak ada rekonsiliasi
+64| Kehilangan baris baru ketahuan berminggu-minggu kemudian.
+65| COUNT dan SUM sebelum dan sesudah, otomatis di job.
+66| Berapa baris fakta dengan sk_pelanggan = 0 dari POS?
+67| S002 dan S007 tanpa member.
+68| Berapa baris fakta online bila memakai INNER JOIN ke map_sku?
+69| ON-1003 (CANCELLED) tidak dimuat dan ON-1004 hilang karena INNER JOIN: 3. Yang benar 4.
+70| Step PDI untuk lookup SCD2 berdasarkan tanggal saat memuat fakta?
+71| Stream lookup
+72| Dimension lookup/update dengan Update the dimension = N
+73| Table output
+74| Sort rows
+75| Step yang sama dengan pemuatan dimensi, tetapi mode lookup.
+76| Tulis kueri rekonsiliasi untuk bagian online (PAID) yang membandingkan jumlah baris dan nilai antara src_online dan fakta (sk_kanal = 3).
+77| Memuat fakta
+78| Kode → sk.
+79| SCD tipe 2
+80| Lookup versi.
+81| Aturan kualitas
+82| Yang tidak dimuat.
+83| Muat inkremental
+84| Hanya baris baru.
+85| Table input
+86| stg_pos
+87| Database lookup
+88| Dimension lookup
+89| Table input             stg_pos (detail + header)⏎Database lookup         dim_produk: kode_brg → sk_produk (default 0)⏎Dimension lookup/update dim_pelanggan: id_member + tanggal → sk_pelanggan (Update = N)⏎Database lookup         dim_kanal: kode_cabang → sk_kanal⏎Table output            fakta_penjualan
+## D5 (69)
+1| Muat inkremental dengan watermark
+2| Gudang data tidak memuat ulang seluruh sumber setiap malam. Simpan <b>watermark</b> (waktu atau ID terakhir yang dimuat), ambil hanya baris <b>sesudahnya</b> (&gt;, bukan &gt;=), lalu majukan watermark setelah muatan berhasil.
+3| Desain muatan agar bisa dijalankan ulang tanpa dobel (idempoten): bila ragu, hapus dulu jendela yang dimuat ulang, lalu isi.
+4| hanya data baru
+5| inkremental
+6| delta
+7| watermark
+8| muat harian
+9| Watermark di etl_log
+10| Muat hanya transaksi POS yang baru sejak muatan terakhir.
+11| Tabel <b>etl_log</b> menyimpan <b>watermark</b>: waktu transaksi terakhir yang sudah dimuat.
+12| Semua transaksi di sumber. Yang sampai 3 September 23:59 sudah ada di gudang.
+13| sudah dimuat
+14| baru
+15| Hanya transaksi <b>setelah</b> watermark yang diambil: 3 baris, bukan 7. Pada data nyata, ini membedakan beberapa ribu baris dari beberapa juta.
+16| muatan malam ini
+17| Setelah muatan berhasil, watermark dimajukan ke waktu terbesar yang baru dimuat.
+18| etl_log (sesudah)
+19| Versi bug: tanggal + >=
+20| Watermark dibulatkan ke tanggal.
+21| Watermark dibulatkan ke tanggal dan memakai <b>&gt;=</b> "supaya aman". S004 (3 September) sudah dimuat kemarin, tetapi ikut lagi.
+22| muatan (salah)
+23| sudah ada di fakta
+24| Fakta S004 menjadi <b>dua baris</b>; penjualan Susu UHT tanggal 3 September terhitung dobel (72.000).
+25| fakta S004 setelah muatan
+26| dobel
+27| Pilih kolom penanda perubahan di sumber.
+28| Waktu transaksi, updated_at, atau ID yang terus naik.
+29| Simpan watermark di tabel log ETL.
+30| Satu baris per tabel sumber.
+31| Ambil baris dengan penanda > watermark.
+32| Gunakan nilai penuh (tanggal + jam), bukan dibulatkan.
+33| Majukan watermark hanya setelah muatan berhasil.
+34| Bila gagal, malam berikutnya mengulang dari watermark lama.
+35| batas
+36| Nilai terbesar yang sudah dimuat.
+37| pembanding
+38| Ketat: baris di watermark tidak diambil lagi.
+39| ingatan ETL
+40| Watermark, waktu jalan, jumlah baris.
+41| Tabel sementara
+42| <code>CREATE TEMPORARY TABLE</code>
+43| <code>CREATE TEMP TABLE</code>
+44| Watermark dibulatkan dan memakai >=
+45| Baris di hari watermark dimuat ulang; fakta dobel.
+46| Nilai penuh dan &gt;.
+47| Watermark dimajukan sebelum muatan selesai
+48| Muatan gagal di tengah; malam berikutnya melompati baris yang belum masuk.
+49| Majukan watermark sebagai langkah terakhir yang hanya berjalan bila sukses.
+50| Data terlambat (late arriving)
+51| Kasir offline mengirim transaksi tanggal 2 pada tanggal 5; waktunya di bawah watermark sehingga tidak pernah dimuat.
+52| Pakai kolom waktu_masuk (kapan direkam di server), bukan waktu transaksi, sebagai penanda.
+53| Sumber yang mengubah baris lama
+54| Koreksi qty pada struk lama tidak terambil karena watermark hanya melihat baris baru.
+55| Penanda updated_at, atau muat ulang jendela beberapa hari terakhir dengan hapus-lalu-isi.
+56| Berapa transaksi yang diambil dengan watermark '2026-09-03 23:59'?
+57| Watermark baru setelah muatan?
+58| MAX(waktu) dari baris yang dimuat: S007.
+59| Berapa transaksi yang terambil pada versi bug (DATE(waktu) >= '2026-09-03')?
+60| S004 ikut terambil lagi.
+61| Toko online memberi kolom order_id yang terus naik (ON-1001, ON-1002, …). Tulis kueri delta berbasis angka order_id dengan watermark di etl_log (tabel = 'src_online').
+62| Muat inkremental
+63| Hanya baris baru.
+64| Memuat fakta
+65| Yang dilakukan pada delta.
+66| Job Pentaho
+67| Mengorkestrasi watermark.
+68| Rekonsiliasi
+69| Berlaku juga untuk delta.
+## D6 (92)
+1| Job Pentaho: urutan, jadwal, dan kegagalan
+2| Transformasi (.ktr) memproses data; <b>job</b> (.kjb) mengatur <b>urutan</b> dan <b>kegagalan</b>. Urutan baku: staging → dimensi → fakta → rekonsiliasi. Job dijadwalkan dengan Kitchen (cron/Task Scheduler) dan berhenti dengan pemberitahuan bila ada yang tidak cocok.
+3| Job yang baik bisa dijalankan dua kali berturut-turut tanpa mengubah hasil (idempoten), dan selalu berakhir dengan Success atau email.
+4| urutan ETL
+5| jadwal
+6| job
+7| otomatis tiap malam
+8| Job harian
+9| Susun job ETL harian Toko Segar di Pentaho.
+10| <b>Job</b> (.kjb) mengatur <b>urutan</b> transformasi (.ktr). Start dijadwalkan pukul 01.00, setelah toko tutup dan ekspor online selesai.
+11| job_dwh_harian.kjb
+12| Staging dulu: keempat sumber dibaca, diseragamkan, dan divalidasi (kelompok C).
+13| <b>Dimensi sebelum fakta</b>: produk, lalu pelanggan (SCD1 + SCD2). Pelanggan baru seperti Tono harus sudah punya sk sebelum fakta dimuat.
+14| Fakta dimuat dengan lookup (D4).
+15| Langkah terakhir: <b>SQL rekonsiliasi</b>. Bila cocok → Success. Bila berbeda → kirim email ke admin dan hentikan job agar dasbor tidak menampilkan angka setengah jadi.
+16| rekonsiliasi online
+17| 5 = 4 + 1 → Success
+18| Versi bug: fakta sebelum dimensi
+19| Urutan transformasi tertukar.
+20| Fakta online dimuat <b>sebelum</b> dim_pelanggan menambahkan Tono. Lookup tidak menemukannya.
+21| seharusnya sk 7
+22| Dua pesanan Tono (79.600) tercatat sebagai 'Non-member'. Menjalankan dimensi kemudian tidak memperbaiki fakta yang sudah dimuat.
+23| dampak
+24| pelanggan
+25| nilai seharusnya
+26| tercatat
+27| Non-member
+28| Satu transformasi per tabel tujuan.
+29| trf_dim_produk.ktr, trf_fakta_penjualan.ktr, …
+30| Susun job: staging → dimensi → fakta → cek.
+31| Hop hijau (berhasil) dan merah (gagal).
+32| Akhiri dengan SQL rekonsiliasi.
+33| Gagal → Mail + Abort; berhasil → Success.
+34| Jadwalkan dengan Kitchen.
+35| <code>kitchen.sh -file=job.kjb -level=Basic</code> di cron atau Task Scheduler.
+36| transformasi .ktr
+37| pemroses
+38| Aliran baris: input → step → output.
+39| job .kjb
+40| pengatur
+41| Urutan, kondisi, variabel, email.
+42| Kitchen / Pan
+43| penjalan
+44| Menjalankan job / transformasi dari baris perintah.
+45| Fakta dimuat sebelum dimensi
+46| Pelanggan atau produk baru mendapat sk 0.
+47| Dimensi dulu; atau tangani anggota terlambat (inferred member).
+48| Job tidak berhenti saat gagal
+49| Transformasi fakta gagal, tetapi job tetap 'Success' dan dasbor menampilkan angka kemarin seolah hari ini.
+50| Hop gagal (merah) ke Mail + Abort.
+51| Path file absolut di dalam transformasi
+52| Job berjalan di laptop pengembang, gagal di server.
+53| Variabel ${ETL_HOME} di kettle.properties.
+54| Log tidak disimpan
+55| Saat ada keluhan angka, tidak ada jejak kapan dan berapa baris dimuat.
+56| Arahkan output Kitchen ke file log; aktifkan logging tabel di job.
+57| Urutan yang benar?
+58| fakta → dimensi → staging
+59| staging → fakta → dimensi
+60| staging → dimensi → fakta → rekonsiliasi
+61| dimensi → staging → fakta
+62| Fakta butuh sk dari dimensi; rekonsiliasi di akhir.
+63| Pada versi bug, berapa nilai penjualan Tono yang salah tercatat sebagai Non-member?
+64| Perintah untuk menjalankan job PDI dari baris perintah?
+65| pan.sh
+66| carte.sh
+67| Kitchen untuk job (.kjb), Pan untuk transformasi (.ktr), Spoon untuk desain.
+68| Tambahkan ke job: setelah Success, jalankan transformasi yang memperbarui tabel ringkasan penjualan_bulanan. Di mana posisinya dan mengapa?
+69| Job Pentaho
+70| Orkestrasi.
+71| Memuat fakta
+72| Satu transformasi di dalam job.
+73| Muat inkremental
+74| Variabel job.
+75| Rekonsiliasi
+76| Kondisi Success.
+77| Start
+78| 01.00 harian
+79| Staging
+80| 4 transformasi
+81| trf_dim_produk
+82| SCD 1 + 2
+83| lookup sk
+84| Cek rekonsiliasi
+85| SQL
+86| Success
+87| selesai
+88| Mail + Abort
+89| ke admin
+90| cocok
+91| beda
+92| START  jadwal 01.00 setiap hari⏎Staging      trf_stg_pos · trf_stg_online · trf_stg_member · trf_stg_produk⏎Dimensi      trf_dim_produk → trf_dim_pelanggan⏎Fakta        trf_fakta_penjualan⏎Cek          SQL rekonsiliasi (sumber = fakta + reject)⏎hasil        berhasil → Success · gagal → Mail ke admin → Abort

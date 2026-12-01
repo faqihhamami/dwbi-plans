@@ -1,0 +1,253 @@
+## A1 (81)
+1| OLTP untuk transaksi, OLAP untuk analisis
+2| Database transaksi (OLTP) dirancang untuk mencatat, bukan menganalisis. Pertanyaan analitik yang melintasi <b>beberapa sistem</b> dijawab dari gudang data (OLAP), tempat data dari semua sumber sudah <b>disatukan, dibersihkan, dan diberi riwayat</b>.
+3| Sebelum menulis kueri laporan, tanyakan: data ini berasal dari berapa sistem, dan apakah kodenya sama?
+4| per kategori
+5| lintas sistem
+6| laporan manajemen
+7| toko dan online
+8| mengapa perlu gudang data
+9| OLTP dan OLAP sekilas
+10| <table class="sheet"><tr><th></th><th>OLTP</th><th>OLAP</th></tr><tr><td>tujuan</td><td>mencatat</td><td>menganalisis</td></tr><tr><td>data</td><td>terkini</td><td>historis</td></tr><tr><td>sumber</td><td>satu aplikasi</td><td>banyak sistem</td></tr><tr><td>skema</td><td>3NF</td><td>star / snowflake</td></tr><tr><td>kueri</td><td>INSERT/UPDATE kecil</td><td>SELECT besar + agregat</td></tr></table>
+11| Di sumber (OLTP)
+12| Berapa penjualan per kategori, toko dan online, minggu ini?
+13| Pertanyaan manajer: <b>penjualan per kategori, toko dan online</b>. Kita coba langsung di database POS (OLTP). Baris detail struk ada di sini.
+14| POS · MySQL
+15| Kategori tidak ada di POS; harus diambil dari <b>CSV pemasok</b>. Perhatikan: B003 tercatat <b>dua kali</b>, dan kategori ditulis dengan huruf yang berbeda-beda.
+16| CSV pemasok
+17| ganda
+18| Hasil GROUP BY: <b>Minuman pecah jadi tiga kelompok</b> ('Minuman', 'minuman', 'MINUMAN'), 'Susu ' berspasi, dan Roti <b>terhitung dua kali</b> karena baris ganda. Tidak ada error.
+19| pecahan Minuman
+20| dobel
+21| Dan penjualan <b>online tidak ikut sama sekali</b>: datanya ada di sistem lain (JSON dari API toko online). Satu kueri ke OLTP tidak bisa menjawab pertanyaan lintas sistem.
+22| src_online (sistem lain)
+23| JSON · tidak terjangkau
+24| Di gudang data (OLAP)
+25| Pertanyaan yang sama, dijawab dari star schema.
+26| Di gudang data, semua penjualan (toko <b>dan</b> online) sudah berada di satu tabel fakta, satu baris per barang per transaksi.
+27| Dimensi produk sudah bersih: satu baris per barang, kategori seragam. Baris <code>sk_produk = 0</code> menampung SKU yang tidak dikenal.
+28| Dimensi kanal membedakan toko dan online.
+29| Satu kueri sederhana menjawab pertanyaan lintas sistem. Kategori rapi, tidak ada baris dobel, dan penjualan yang SKU-nya tidak dikenal tetap terlihat.
+30| dari 4 sumber
+31| total per kategori
+32| Tulis pertanyaan bisnisnya dalam satu kalimat.
+33| "Penjualan per kategori, toko dan online, minggu ini."
+34| Daftar sistem yang menyimpan potongan jawabannya.
+35| POS (MySQL), toko online (JSON), CSV pemasok, CRM.
+36| Periksa apakah kodenya sama dan formatnya seragam.
+37| Bila tidak, jawaban harus disiapkan lewat ETL, bukan dirakit di laporan.
+38| Jawab dari gudang data dengan satu star join.
+39| Fakta di tengah, dimensi di sekelilingnya.
+40| pencatat
+41| Banyak transaksi kecil, data terkini, dinormalisasi. Contoh: POS kasir.
+42| penganalisis
+43| Sedikit kueri besar, data historis dari banyak sumber, dimodelkan untuk dibaca.
+44| jembatan
+45| Extract dari sumber, Transform (bersihkan, seragamkan), Load ke gudang data.
+46| Skema terpisah untuk gudang data
+47| <code>CREATE DATABASE dwh_segar;</code>
+48| <code>CREATE SCHEMA dwh;</code> di database yang sama
+49| Ambil data dari server lain
+50| FEDERATED engine (jarang) atau lewat ETL
+51| <code>postgres_fdw</code> atau lewat ETL
+52| Laporan dirakit langsung dari OLTP
+53| Kueri analitik yang berat memperlambat kasir, dan setiap analis menulis aturan pembersihan sendiri-sendiri.
+54| Pisahkan: OLTP untuk mencatat, gudang data untuk membaca.
+55| Kategori yang ditulis berbeda dianggap berbeda
+56| 'Minuman', 'minuman', dan 'MINUMAN' menjadi tiga kelompok.
+57| Seragamkan saat ETL (C2), bukan di setiap laporan.
+58| Baris ganda di sumber menggandakan angka
+59| Satu baris ganda di CSV pemasok membuat penjualan Roti terhitung dua kali.
+60| Profiling dulu (C1), buang duplikat sebelum JOIN (C4).
+61| Menganggap gudang data = salinan database
+62| Menyalin tabel POS ke server lain tidak menyelesaikan masalah kode dan format yang berbeda antar sumber.
+63| Gudang data dimodelkan ulang (star schema) dan diisi lewat ETL.
+64| Berapa nilai penjualan Roti pada kueri OLTP di atas (dengan baris ganda di CSV)?
+65| Penjualan Roti sebenarnya 15.000 + 30.000 = 45.000; baris B003 yang ganda menggandakannya menjadi 90.000.
+66| Berapa banyak nilai kategori yang berbeda di <code>src_produk</code> (huruf dan spasi dihitung)?
+67| Minuman, minuman, MINUMAN, Roti, 'Susu ', Makanan: 6. Setelah diseragamkan tinggal 4.
+68| Ciri yang paling tepat untuk gudang data?
+69| Menyimpan transaksi kasir secara real-time
+70| Menggabungkan data historis dari banyak sumber untuk analisis
+71| Selalu dinormalisasi sampai 3NF
+72| Menggantikan database aplikasi
+73| Gudang data menyatukan banyak sumber dan menyimpan riwayat; OLTP tetap berjalan untuk mencatat.
+74| Sebutkan tiga pertanyaan bisnis Toko Segar yang <b>tidak bisa</b> dijawab dari database POS saja, dan sumber tambahan yang dibutuhkan masing-masing.
+75| Mengapa gudang data.
+76| Inventaris sumber
+77| Sumber mana saja yang disatukan.
+78| Menentukan grain
+79| Bentuk tabel fakta.
+80| Profiling sumber
+81| Menemukan masalah sebelum ETL.
+## A2 (89)
+1| Inventaris sumber data (multi-source)
+2| Sebelum merancang gudang data, daftar <b>semua sistem sumber</b>: format, frekuensi, pemilik, dan kuncinya. Bandingkan sumber satu sama lain, lalu tulis setiap <b>konflik</b> (kode, format, duplikat) sebagai daftar pekerjaan ETL.
+3| Lembar konflik adalah kontrak: setiap baris harus punya aturan ETL dan uji yang membuktikan aturan itu berjalan.
+4| sumber data
+5| dari mana saja
+6| multi-source
+7| format berbeda
+8| kode berbeda
+9| Lembar inventaris
+10| Data penjualan Toko Segar tersebar di mana saja, dan apa bedanya?
+11| Daftar sumber: sistem · format · frekuensi · kunci⏎POS · MySQL kasir · tabel · tiap jam · no_struk, kode_brg, id_member⏎Online · API toko · JSON · harian · order_id, sku, email⏎CRM · ekspor member · CSV · mingguan · id_member, email⏎Pemasok · lampiran email · CSV · bulanan · kode_brg⏎→ catat temuan dan konflik antar sumber
+12| Inventaris dimulai dengan mendaftar <b>setiap sistem</b> yang menyimpan potongan data: siapa pemiliknya, formatnya, seberapa sering diperbarui, dan kuncinya.
+13| inventaris (kosong)
+14| sumber
+15| sistem
+16| format
+17| frekuensi
+18| <b>POS</b>: tabel MySQL di dua cabang. Waktu tercatat lengkap dengan jam. Pelanggan non-member tidak punya id_member (NULL).
+19| contoh src_pos_transaksi
+20| non-member
+21| <b>Toko online</b>: JSON dari API. Kode barang berbentuk <code>SKU-01</code>, bukan <code>B001</code>; tanggal <code>DD/MM/YYYY</code>; email kadang huruf besar; ada pesanan CANCELLED.
+22| contoh src_online
+23| batal
+24| SKU tak dikenal
+25| <b>CRM</b>: CSV member. Kota ditulis bebas: 'bdg', 'BANDUNG ' (berspasi), 'cimahi'. Satu no_hp kosong.
+26| contoh src_member
+27| <b>Pemasok</b>: CSV master produk. Satu barang tercatat dua kali, kategori tidak seragam.
+28| contoh src_produk
+29| Ringkas semua temuan dalam <b>lembar konflik</b>. Lembar ini menjadi daftar pekerjaan ETL di kelompok C dan D.
+30| lembar konflik antar sumber
+31| 7 konflik
+32| hal
+33| POS
+34| CRM / Pemasok
+35| tindakan
+36| kode barang
+37| tabel pemetaan (C3)
+38| seragamkan ke DATE (C2)
+39| pelanggan
+40| cocokkan lewat email (C4)
+41| standardisasi (C2)
+42| duplikat
+43| B003 ganda
+44| deduplikasi (C4)
+45| aturan kualitas (C5)
+46| Daftar setiap sistem yang menyimpan potongan data.
+47| Tanya pemilik proses: kasir, admin online, CRM, pembelian.
+48| Untuk setiap sumber, catat format, frekuensi, pemilik, dan kunci.
+49| Ambil 5–10 baris contoh; jangan menebak dari dokumentasi.
+50| Bandingkan sumber berpasangan pada kolom yang sama artinya.
+51| Kode barang, tanggal, pelanggan, kota, kategori.
+52| Tulis lembar konflik + tindakan.
+53| Setiap baris menjadi tugas ETL yang bisa diuji.
+54| penyedia
+55| Sistem asal; gudang data hanya membaca, tidak mengubahnya.
+56| kunci alami
+57| penanda di sumber
+58| no_struk, order_id, kode_brg, sku, email. Bisa berbeda antar sumber.
+59| lembar konflik
+60| daftar kerja
+61| Masukan untuk profiling (C1) dan aturan transformasi (C2–C5).
+62| Hanya mendaftar sumber yang 'resmi'
+63| Spreadsheet buatan admin (misalnya daftar harga promo) sering menjadi sumber yang paling penting tetapi terlupa.
+64| Tanyakan ke pengguna laporan: angka ini biasanya kamu ambil dari mana?
+65| Menebak format dari dokumentasi
+66| Dokumentasi bilang tanggal ISO, kenyataannya <code>02/09/2026</code>.
+67| Selalu ambil baris contoh asli.
+68| Tidak mencatat frekuensi pembaruan
+69| CRM diperbarui mingguan, POS tiap jam. Tanpa catatan ini, laporan harian memakai data member yang basi tanpa disadari.
+70| Catat frekuensi dan jadwalkan ETL sesuai sumber paling lambat.
+71| Mengabaikan status di sumber
+72| Pesanan CANCELLED ikut dihitung sebagai penjualan.
+73| Catat semua nilai status dan artinya.
+74| Kolom apa yang bisa menghubungkan pembeli online dengan member CRM?
+75| Online tidak punya id_member; yang sama di kedua sumber adalah email (setelah diseragamkan huruf kecil).
+76| Berapa pesanan online yang <b>tidak</b> berstatus PAID?
+77| Berapa variasi penulisan kota di src_member (dihitung apa adanya)?
+78| Bandung, bdg, Cimahi, 'BANDUNG ', cimahi: 5 tulisan untuk 2 kota.
+79| Toko Segar akan menambah sumber kelima: aplikasi ojek online (CSV harian: id_order, tgl 'YYYY/MM/DD', nama_menu, jumlah, total). Isi satu baris inventaris dan tulis dua konflik yang mungkin muncul.
+80| sumber: ojek online · CSV · harian · kunci id_order⏎konflik 1: nama_menu (teks) ≠ kode_brg → perlu tabel pemetaan⏎konflik 2: format tanggal YYYY/MM/DD → seragamkan ke DATE
+81| Inventaris sumber
+82| Peta awal.
+83| Bus matrix
+84| Proses bisnis yang akan dimodelkan.
+85| Profiling
+86| Mengukur konflik dengan angka.
+87| Tabel pemetaan kode
+88| Menyelesaikan konflik kode.
+89| LEMBAR INVENTARIS SUMBER · Toko Segar⏎⏎sumber    : POS kasir⏎sistem    : MySQL 8, server cabang → server pusat⏎format    : tabel src_pos_transaksi, src_pos_detail⏎frekuensi : tiap jam⏎pemilik   : kepala toko⏎kunci     : no_struk, kode_brg, id_member (boleh NULL)⏎catatan   : waktu lengkap dengan jam⏎⏎sumber    : Toko online⏎sistem    : API marketplace⏎format    : JSON (order + items)⏎frekuensi : harian 01.00⏎pemilik   : admin online⏎kunci     : order_id, sku, email⏎catatan   : tanggal DD/MM/YYYY, status PAID/CANCELLED⏎⏎sumber    : CRM member      → CSV mingguan, kunci id_member, email⏎sumber    : Pemasok         → CSV bulanan, kunci kode_brg⏎⏎KONFLIK   : kode barang (B001 vs SKU-01), format tanggal,⏎            email huruf besar, kota & kategori tidak seragam,⏎            baris ganda di CSV pemasok
+## A3 (80)
+1| Bus matrix dan dimensi bersama
+2| Bus matrix memetakan <b>proses bisnis</b> (baris) terhadap <b>dimensi</b> (kolom). Dimensi yang dipakai banyak proses dibangun <b>sekali</b> sebagai dimensi bersama (conformed), sehingga data dari sumber yang berbeda bisa dibandingkan dalam satu laporan.
+3| Bus matrix cukup satu halaman. Tempel di dinding tim; setiap tabel baru harus bisa ditunjuk posisinya di matriks.
+4| gabungkan toko dan online
+5| dimensi bersama
+6| conformed
+7| rencana gudang data
+8| proses bisnis
+9| Menyusun bus matrix
+10| Proses bisnis apa saja yang dimodelkan, dan dimensi mana yang dipakai bersama?
+11| Proses bisnis → dimensi yang dipakai⏎Penjualan toko → Tanggal, Produk, Pelanggan, Kanal⏎Penjualan online → Tanggal, Produk, Pelanggan, Kanal⏎Stok harian → Tanggal, Produk, Kanal⏎Pembelian ke pemasok → Tanggal, Produk, Pemasok
+12| Bus matrix: baris = <b>proses bisnis</b> (calon tabel fakta), kolom = <b>dimensi</b>. Mulai dari proses yang paling ditanyakan manajemen.
+13| bus matrix
+14| proses
+15| Produk
+16| Pelanggan
+17| Kanal
+18| Pemasok
+19| Penjualan toko
+20| Penjualan online
+21| Stok harian
+22| Pembelian ke pemasok
+23| Penjualan toko dan online diukur dengan dimensi yang <b>sama</b>: tanggal, produk, pelanggan, kanal.
+24| Stok harian dan pembelian memakai sebagian dimensi yang sama, ditambah dimensi Pemasok.
+25| Kolom yang tercentang di banyak baris adalah <b>dimensi bersama</b> (conformed): Tanggal dan Produk dipakai keempat proses. Dibangun <b>sekali</b>, dipakai semua fakta, sehingga laporan antar proses bisa digabung.
+26| Tanggal: 4 proses · Produk: 4 · Kanal: 3 · Pelanggan: 2 · Pemasok: 1
+27| Versi bug: dimensi produk per sumber
+28| Produk terlaris gabungan toko dan online, dengan dimensi produk terpisah.
+29| Tim POS membuat dimensi produk dengan kode B001, tim online membuat dimensi sendiri dengan SKU-01. Datanya digabung dengan UNION ALL.
+30| gabungan
+31| Air Mineral muncul <b>dua kali</b> (B001 dan SKU-01), Susu dua kali, Mi Instan dua kali. Tidak ada error, tetapi laporan 'produk terlaris' menjadi salah.
+32| Daftar proses bisnis dari inventaris sumber.
+33| Satu proses = calon satu tabel fakta.
+34| Daftar dimensi: siapa, apa, kapan, di mana.
+35| Tanggal, produk, pelanggan, kanal, pemasok.
+36| Centang dimensi yang dipakai setiap proses.
+37| Tanya: apakah angka proses ini dilaporkan per dimensi itu?
+38| Kolom dengan banyak centang = dimensi bersama.
+39| Bangun sekali, dengan kunci dan atribut yang disepakati semua tim.
+40| baris
+41| proses → fakta
+42| Penjualan toko, online, stok, pembelian.
+43| kolom
+44| dimensi
+45| Konteks untuk mengiris angka.
+46| conformed dimension
+47| jembatan
+48| Dimensi yang sama persis dipakai beberapa fakta; kunci menyatukan laporan.
+49| Dimensi yang sama dibuat dua kali
+50| Tim POS dan tim online masing-masing punya dim_produk dengan kode berbeda.
+51| Satu dim_produk; kode sumber dipetakan ke satu surrogate key (C3, D1).
+52| Bus matrix berisi tabel, bukan proses
+53| Baris seperti 'tabel src_pos_detail' membuat model mengikuti sumber, bukan kebutuhan bisnis.
+54| Baris = kata kerja bisnis: menjual, menyetok, membeli.
+55| Membangun semua sekaligus
+56| Proyek gudang data yang menunggu semua proses selesai jarang sampai ke pengguna.
+57| Bangun per baris bus matrix, mulai dari proses yang paling bernilai.
+58| Atribut dimensi bersama tidak disepakati
+59| Tim A menyebut 'Minuman', tim B 'Beverage'.
+60| Tetapkan daftar nilai resmi di dimensi bersama.
+61| Pada versi bug (dimensi produk per sumber), berapa baris hasil yang muncul?
+62| 6 kode POS (B001–B006) ditambah 4 SKU online yang terjual (SKU-01, SKU-04, SKU-06, SKU-99) = 10 baris, padahal produknya hanya 7.
+63| Dimensi mana yang paling layak dibangun pertama?
+64| Tanggal dipakai keempat proses.
+65| Apa arti 'conformed dimension'?
+66| Dimensi yang sudah dinormalisasi
+67| Dimensi yang sama persis dipakai oleh beberapa tabel fakta
+68| Dimensi tanpa surrogate key
+69| Dimensi yang hanya punya satu kolom
+70| Dengan dimensi yang sama, penjualan toko dan online bisa dibandingkan per produk.
+71| Tambahkan proses 'Retur barang' ke bus matrix Toko Segar. Dimensi mana yang dipakai, dan adakah dimensi baru?
+72| Retur barang: Tanggal ✓, Produk ✓, Pelanggan ✓, Kanal ✓⏎Dimensi baru: Alasan retur (rusak, kedaluwarsa, salah kirim)
+73| Bus matrix
+74| Rencana induk.
+75| Grain
+76| Detail satu baris bus matrix.
+77| Pemetaan kode
+78| Membuat dimensi produk benar-benar bersama.
+79| Satu kunci untuk semua sumber.
+80| BUS MATRIX · Toko Segar⏎⏎                      Tanggal Produk Pelanggan Kanal Pemasok⏎Penjualan toko           ✓      ✓       ✓       ✓⏎Penjualan online         ✓      ✓       ✓       ✓⏎Stok harian              ✓      ✓               ✓⏎Pembelian ke pemasok     ✓      ✓                      ✓⏎⏎URUTAN PEMBANGUNAN (iterasi)⏎1. dim_tanggal, dim_produk, dim_kanal   (dipakai paling banyak)⏎2. fakta_penjualan  (toko + online, grain: barang per transaksi)⏎3. dim_pelanggan    (SCD tipe 2 untuk kota)⏎4. fakta_stok_harian (snapshot akhir hari)⏎5. dim_pemasok + fakta_pembelian

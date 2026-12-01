@@ -1,0 +1,321 @@
+## B1 (85)
+1| Empat langkah: tetapkan grain dulu
+2| Desain dimensional (Kimball) punya empat langkah: <b>proses → grain → dimensi → fakta</b>. Grain adalah kalimat "satu baris = …". Pilih grain <b>paling rinci</b> yang tersedia; ringkasan selalu bisa dibuat dari detail, tetapi tidak sebaliknya.
+3| Ucapkan grain dengan lantang sebelum menulis CREATE TABLE. Kalau kalimatnya ragu, desainnya pasti ragu.
+4| satu baris berarti
+5| grain
+6| tingkat detail
+7| rancang tabel fakta
+8| empat langkah
+9| Empat langkah
+10| Rancang tabel fakta penjualan Toko Segar.
+11| Langkah 1 · proses bisnis: penjualan (toko dan online)⏎Langkah 2 · grain: satu baris = satu barang dalam satu transaksi⏎Langkah 3 · dimensi: tanggal, produk, pelanggan, kanal⏎Langkah 4 · fakta (angka): qty, nilai_jual, nilai_hpp
+12| Pilih <b>satu proses bisnis</b> yang menghasilkan angka: penjualan. Datanya datang dari dua sumber, POS dan toko online.
+13| POS
+14| <b>Grain</b> adalah kalimat yang menjelaskan arti satu baris fakta. Pilih yang paling rinci yang tersedia di sumber: satu barang dalam satu transaksi. Struk S001 berisi dua barang, jadi dua baris.
+15| 1 baris = 1 barang
+16| Dimensi dipilih dari grain: <b>kapan</b> (tanggal), <b>apa</b> (produk), <b>siapa</b> (pelanggan), <b>di mana</b> (kanal). Setiap sumber menyumbang kunci aslinya.
+17| dimensi dan asal kuncinya
+18| dimensi
+19| kunci di gudang
+20| dari POS
+21| dari online
+22| produk
+23| pelanggan
+24| kanal
+25| Fakta adalah <b>angka yang sesuai grain</b>: qty, nilai jual, dan nilai HPP untuk satu barang dalam satu transaksi. Hasilnya: 14 baris dari 2 sumber.
+26| 14 baris
+27| Versi bug: grain per struk
+28| Fakta disimpan per struk, lalu ditanya penjualan per produk.
+29| Tim memilih grain <b>satu baris = satu struk</b> karena tabelnya lebih kecil.
+30| fakta_struk
+31| Pertanyaan berikutnya: <b>berapa penjualan Kopi Sachet?</b> Struk S003 berisi Teh dan Kopi yang sudah dijumlahkan menjadi 35.000. Rinciannya hilang dan tidak bisa dikembalikan dari tabel ini.
+32| yang dibutuhkan (hilang di fakta_struk)
+33| Pilih satu proses bisnis.
+34| Kata kerja: menjual, menyetok, membeli.
+35| Tulis grain dalam satu kalimat.
+36| "Satu baris = satu barang dalam satu transaksi." Pilih yang paling rinci.
+37| Pilih dimensi yang benar untuk grain itu.
+38| Setiap dimensi harus bernilai tunggal untuk satu baris.
+39| Pilih fakta yang terukur di grain itu.
+40| Angka milik level struk (ongkir, diskon struk) jangan dicampur di baris barang.
+41| definisi baris
+42| Ditulis sebelum kolom apa pun.
+43| konteks
+44| Kapan, apa, siapa, di mana.
+45| fakta
+46| angka
+47| Terukur di grain; sebagian besar bisa dijumlahkan.
+48| Uang
+49| <code>DECIMAL(14,2)</code>
+50| <code>NUMERIC(14,2)</code>
+51| Catatan grain di tabel
+52| <code>CREATE TABLE … COMMENT = '…'</code>
+53| <code>COMMENT ON TABLE … IS '…'</code>
+54| Grain terlalu kasar
+55| Fakta per struk tidak bisa menjawab pertanyaan per produk.
+56| Simpan detail; buat tabel ringkasan terpisah bila perlu cepat.
+57| Grain campuran
+58| Ongkir milik struk ditaruh di setiap baris barang, lalu dijumlahkan: ongkir terhitung berkali-kali.
+59| Angka level struk masuk fakta level struk, atau dialokasikan per barang.
+60| Grain tidak ditulis
+61| Tim menebak-nebak arti satu baris; dua orang menghitung hal yang berbeda.
+62| Tulis grain di dokumen dan komentar tabel.
+63| Dimensi yang tidak bernilai tunggal
+64| Pada grain barang-per-transaksi, 'daftar promo yang berlaku' bisa lebih dari satu.
+65| Pakai tabel jembatan atau ubah grain.
+66| Berapa baris fakta_penjualan (toko + online yang PAID)?
+67| 10 baris detail POS + 4 pesanan online PAID.
+68| Pada grain 'satu baris = satu struk', pertanyaan mana yang <b>tidak</b> bisa dijawab?
+69| Total penjualan per hari
+70| Jumlah struk per cabang
+71| Penjualan per kategori produk
+72| Rata-rata nilai struk
+73| Satu struk bisa berisi beberapa kategori; rinciannya sudah dijumlahkan.
+74| Fakta mana yang <b>tidak</b> cocok untuk grain barang-per-transaksi?
+75| ongkir pesanan
+76| Ongkir milik pesanan, bukan milik satu barang.
+77| Tulis keempat langkah untuk proses <b>stok harian</b> Toko Segar.
+78| Grain
+79| Fondasi.
+80| Jenis fakta
+81| Angka mana yang boleh dijumlahkan.
+82| Bus matrix
+83| Grain untuk setiap baris matriks.
+84| Memuat fakta
+85| Mengisi tabel sesuai grain.
+## B2 (77)
+1| Fakta aditif, semi-aditif, dan non-aditif
+2| Sebelum memakai SUM, kenali jenis faktanya. <b>Aditif</b> (nilai jual, qty) boleh dijumlah menurut semua dimensi. <b>Semi-aditif</b> (stok, saldo) tidak boleh dijumlah antar waktu. <b>Non-aditif</b> (margin %, harga satuan) harus dihitung ulang dari komponennya.
+3| Setiap kali menulis SUM, tanyakan: SUM menurut apa? Kalau jawabannya 'waktu' dan faktanya saldo, berhenti.
+4| stok
+5| saldo
+6| persentase
+7| margin
+8| rata-rata harga
+9| Aditif: nilai jual
+10| Penjualan per kanal, dan apakah jumlahnya cocok dengan total?
+11| <b>nilai_jual</b> adalah fakta <b>aditif</b>: boleh dijumlahkan menurut dimensi apa pun (kanal, produk, tanggal).
+12| per kanal
+13| Jumlah ketiga kanal sama dengan total keseluruhan. Itulah ciri fakta aditif.
+14| total
+15| cocok
+16| Versi bug: stok dijumlah antar hari
+17| Berapa stok Air Mineral dan Susu UHT?
+18| Snapshot stok akhir hari, 3 hari.
+19| SUM stok menurut <b>tanggal</b>: Air Mineral menjadi 348 botol, padahal di gudang tidak pernah ada lebih dari 118. Stok adalah fakta <b>semi-aditif</b>: boleh dijumlah antar produk atau toko, tetapi <b>tidak antar waktu</b>.
+20| Yang benar: ambil stok pada <b>tanggal terakhir</b> periode (atau rata-rata bila yang ditanya stok rata-rata).
+21| stok akhir periode
+22| stok rata-rata
+23| Versi bug: rata-rata margin
+24| Margin per kategori.
+25| Margin per baris dihitung dulu, lalu dirata-rata. Kopi Sachet (margin 40%) dan Air Mineral online (34%) dianggap sama bobotnya, padahal nilainya jauh berbeda.
+26| margin per baris (Minuman)
+27| Rata-rata persentase memberi 37,5% untuk Minuman. Margin adalah fakta <b>non-aditif</b>: tidak boleh dijumlah atau dirata-rata langsung.
+28| Simpan komponennya (nilai_jual dan nilai_hpp, keduanya aditif), lalu hitung rasio dari <b>jumlah</b>: SUM(laba) / SUM(jual). Minuman 36,7%.
+29| hasil (benar)
+30| Untuk setiap fakta, tanya: boleh dijumlah menurut tanggal? produk? kanal?
+31| Semua ya = aditif. Tanggal tidak = semi-aditif. Tidak sama sekali = non-aditif.
+32| Simpan komponen, bukan rasio.
+33| Simpan nilai_jual dan nilai_hpp; margin dihitung saat kueri.
+34| Untuk semi-aditif, pilih agregat waktu yang tepat.
+35| Nilai akhir periode, awal periode, atau rata-rata.
+36| Tulis jenis fakta di dokumentasi kolom.
+37| Supaya pengguna BI tidak memakai SUM sembarangan.
+38| aditif
+39| SUM aman
+40| semi-aditif
+41| SUM kecuali waktu
+42| stok_akhir, saldo kas, jumlah member aktif.
+43| non-aditif
+44| hitung ulang
+45| margin %, harga satuan, rasio konversi.
+46| Pembagian bilangan bulat
+47| <code>7 / 2</code> = 3.5000
+48| <code>7 / 2</code> = 3 (pakai <code>7 * 1.0 / 2</code>)
+49| SUM stok antar hari
+50| Stok 3 hari dijumlah menjadi angka yang tidak pernah ada di gudang.
+51| Nilai akhir periode atau AVG.
+52| Rata-rata dari persentase
+53| Baris kecil dan besar diberi bobot sama.
+54| SUM(laba) / SUM(jual).
+55| Menyimpan rasio di fakta
+56| Kolom margin_pct di tabel fakta mengundang orang menjumlahkannya.
+57| Simpan komponen; rasio dihitung di kueri atau measure BI.
+58| Pembagian bilangan bulat di PostgreSQL
+59| <code>SUM(int) / SUM(int)</code> dibulatkan ke bawah menjadi 0.
+60| Kalikan 100.0 atau CAST ke NUMERIC.
+61| Berapa hasil SUM(stok_akhir) untuk Air Mineral pada versi bug?
+62| Margin Minuman yang benar (SUM laba / SUM jual, satu desimal)?
+63| Jumlah member aktif per bulan termasuk fakta jenis apa?
+64| Aditif
+65| Semi-aditif
+66| Non-aditif
+67| Bukan fakta
+68| Boleh dijumlah antar cabang, tetapi tidak antar bulan.
+69| Klasifikasikan: (1) jumlah transaksi, (2) saldo kas akhir hari, (3) harga satuan rata-rata, (4) jumlah kunjungan.
+70| Jenis fakta
+71| Sebelum agregat.
+72| Measure KPI
+73| Penerapan di Power BI.
+74| Grain
+75| Fakta harus sesuai grain.
+76| Running total
+77| Agregat menurut waktu.
+## B3 (80)
+1| Dimensi tanggal: setiap hari, lengkap dengan atribut
+2| Gudang data selalu punya <b>dim_tanggal</b> berisi setiap hari dalam rentang waktu, ada transaksi atau tidak, dengan atribut siap pakai (hari, akhir pekan, minggu, bulan, hari libur). LEFT JOIN dari dim_tanggal membuat hari tanpa penjualan tetap terlihat sebagai 0.
+3| Untuk grafik deret waktu, mulailah selalu dari dim_tanggal.
+4| per hari
+5| akhir pekan
+6| hari tanpa penjualan
+7| rata-rata harian
+8| per bulan
+9| Versi bug: hari kosong hilang
+10| Penjualan toko per hari dan rata-rata hariannya.
+11| Penjualan <b>toko</b> per hari, langsung dari tabel fakta.
+12| fakta (toko)
+13| Hasil 5 hari. Tanggal 4 dan 7 September <b>tidak muncul</b> karena tidak ada penjualan toko. Rata-rata harian yang dihitung dari tabel ini dibagi 5, bukan 7.
+14| rata-rata (salah)
+15| LEFT JOIN dari dim_tanggal
+16| Penjualan toko per hari, termasuk hari tanpa penjualan.
+17| <b>dim_tanggal</b> berisi <b>setiap hari</b>, ada transaksi atau tidak, lengkap dengan atribut siap pakai: nama hari, akhir pekan, minggu ke-, bulan.
+18| LEFT JOIN dari dim_tanggal ke penjualan toko: hari tanpa penjualan tetap ada, dengan nilai NULL.
+19| sebelum COALESCE
+20| COALESCE mengubah NULL menjadi 0. Tujuh hari lengkap; rata-rata harian kini dibagi 7.
+21| toko per hari
+22| Akhir pekan vs hari kerja
+23| Apakah penjualan lebih besar di akhir pekan?
+24| Atribut <b>akhir_pekan</b> sudah tersedia di dim_tanggal; tidak perlu menghitung hari dari tanggal di setiap laporan.
+25| fakta + tanggal
+26| Hasil: penjualan akhir pekan vs hari kerja, dengan jumlah hari yang berjualan.
+27| Buat dim_tanggal untuk seluruh rentang (misalnya 2020–2030).
+28| Satu baris per hari; sk_tanggal = YYYYMMDD.
+29| Isi atribut yang sering dipakai laporan.
+30| hari, akhir_pekan, minggu_ke, bulan, kuartal, tahun, hari_libur.
+31| Untuk deret waktu, mulai FROM dim_tanggal lalu LEFT JOIN fakta.
+32| Hari tanpa transaksi tetap muncul.
+33| Ubah NULL menjadi 0 dengan COALESCE.
+34| Lalu hitung rata-rata dengan pembagi yang benar.
+35| kunci pintar
+36| 20260905: mudah dibaca dan urut. Pengecualian yang lazim untuk aturan surrogate key.
+37| atribut
+38| label laporan
+39| hari, akhir_pekan, hari_libur: dihitung sekali saat ETL.
+40| pelengkap deret
+41| Tanggal dari dimensi, angka dari fakta.
+42| Deret tanggal
+43| <code>WITH RECURSIVE</code>
+44| <code>generate_series()</code>
+45| <code>DAYOFWEEK()</code> 1 = Minggu
+46| <code>EXTRACT(DOW)</code> 0 = Minggu
+47| Format YYYYMMDD
+48| <code>DATE_FORMAT(t, '%Y%m%d')</code>
+49| <code>TO_CHAR(t, 'YYYYMMDD')</code>
+50| Hari tanpa transaksi hilang
+51| GROUP BY dari tabel fakta hanya membuat kelompok untuk tanggal yang ada.
+52| FROM dim_tanggal LEFT JOIN fakta.
+53| Rata-rata harian dibagi hari berjualan
+54| Rata-rata 5 hari terlihat lebih tinggi dari kenyataan 7 hari.
+55| Hitung dari deret lengkap.
+56| Menghitung atribut tanggal di setiap laporan
+57| Satu laporan memakai Senin sebagai awal minggu, laporan lain Minggu.
+58| Simpan minggu_ke, akhir_pekan, hari_libur di dim_tanggal.
+59| Filter kanal di WHERE setelah LEFT JOIN
+60| <code>WHERE k.tipe = 'Toko'</code> setelah LEFT JOIN membuang hari kosong lagi.
+61| Saring di subquery atau di ON.
+62| Berapa baris hasil versi bug (GROUP BY dari fakta toko)?
+63| Hanya tanggal yang ada penjualan toko: 1, 2, 3, 5, 6 September.
+64| Berapa rata-rata harian penjualan toko yang benar (7 hari)?
+65| 191.500 / 7 = 27.357 (dibulatkan). Versi bug membagi 5 dan memberi 38.300.
+66| Mengapa sk_tanggal boleh berbentuk 20260905, padahal surrogate key biasanya angka tanpa arti?
+67| Karena MySQL mewajibkannya
+68| Tanggal tidak pernah berubah dan formatnya urut, sehingga aman dan mudah dibaca
+69| Supaya bisa dijumlahkan
+70| Karena tidak ada SCD
+71| Kalender stabil; kunci pintar memudahkan partisi dan debugging.
+72| Tulis kueri jumlah transaksi (no_transaksi unik) per <b>hari</b> untuk semua kanal, termasuk hari tanpa transaksi.
+73| Dimensi tanggal
+74| Deret lengkap.
+75| Running total
+76| Butuh deret lengkap.
+77| Star schema
+78| Tanggal salah satu dimensinya.
+79| Slice dan dice
+80| Mengiris dengan atribut tanggal.
+## B4 (75)
+1| Star schema atau snowflake
+2| <b>Star schema</b>: fakta di tengah, setiap dimensi terhubung langsung dan sengaja didenormalisasi. <b>Snowflake</b>: dimensi dipecah lagi (produk → kategori). Star lebih sederhana dan cepat dibaca; snowflake menambah JOIN dan titik tempat baris bisa hilang.
+3| Setiap selesai mengubah skema, bandingkan total SUM(nilai_jual) dari fakta saja dengan total setelah semua JOIN. Harus sama.
+4| star schema
+5| snowflake
+6| denormalisasi dimensi
+7| skema gudang data
+8| berapa join
+9| Star schema
+10| Bentuk skema gudang data Toko Segar.
+11| Star schema: satu tabel fakta di tengah⏎setiap dimensi terhubung langsung ke fakta (satu JOIN)⏎dimensi didenormalisasi: kategori ikut disimpan di dim_produk⏎kueri: fakta JOIN dimensi yang dibutuhkan, GROUP BY atribut
+12| Di tengah: <b>tabel fakta</b> berisi kunci ke dimensi dan angka.
+13| star schema penjualan
+14| id · nama · kota (SCD 2)
+15| kode · nama · tipe
+16| Setiap dimensi terhubung <b>langsung</b> ke fakta lewat surrogate key. Bentuknya seperti bintang.
+17| Dimensi sengaja <b>tidak dinormalisasi</b>: kategori disimpan langsung di dim_produk walaupun berulang. Lebih sedikit JOIN, lebih mudah dipahami pengguna BI.
+18| Pertanyaan apa pun cukup dijawab dengan fakta + dimensi yang relevan. Penjualan per kategori: <b>satu JOIN</b>.
+19| Versi bug: snowflake membuang baris
+20| Penjualan per kategori dengan dimensi produk versi snowflake.
+21| <b>Snowflake</b>: dimensi dinormalisasi. Kategori dipindah ke tabel sendiri, sehingga kueri butuh <b>satu JOIN lagi</b>.
+22| snowflake: kategori dipisah
+23| sk_produk · nama_brg · sk_kategori
+24| sk_kategori · kategori
+25| dim_produk_sf
+26| dim_kategori
+27| Hasilnya hampir sama, tetapi baris <b>'Tidak dikenal' (25.000) hilang</b>: sk_produk 0 tidak punya kategori di tabel snowflake, sehingga rantai INNER JOIN membuangnya. Total turun dari 313.600 menjadi 288.600 tanpa error.
+28| hasil snowflake
+29| total
+30| Mulai dari star schema.
+31| Satu dimensi = satu tabel, terhubung langsung ke fakta.
+32| Simpan atribut hierarki (kategori, kota, provinsi) di dimensi yang sama.
+33| Pengulangan nilai di dimensi bukan masalah: dimensi kecil.
+34| Pertimbangkan snowflake hanya dengan alasan kuat.
+35| Dimensi sangat besar dengan atribut yang jarang dipakai, atau kebijakan tool tertentu.
+36| Bila snowflake, pastikan baris 'tidak dikenal' ada di setiap tingkat.
+37| Atau pakai LEFT JOIN; bandingkan total dengan star.
+38| fakta
+39| Kunci + angka.
+40| dimensi star
+41| denormalisasi
+42| Semua atribut produk di satu tabel.
+43| dimensi snowflake
+44| dinormalisasi
+45| Hierarki dipecah ke beberapa tabel.
+46| Menormalisasi dimensi karena kebiasaan OLTP
+47| Aturan 3NF dari Sistem Basis Data diterapkan ke gudang data; kueri BI menjadi panjang.
+48| Gudang data dioptimalkan untuk dibaca: star dulu.
+49| Baris 'tidak dikenal' hilang di rantai JOIN
+50| sk 0 ada di dim_produk tetapi tidak di dim_kategori.
+51| Sediakan baris 0 di setiap tingkat, atau LEFT JOIN.
+52| Fakta terhubung ke tabel snowflake tingkat dua
+53| fakta.sk_kategori di samping fakta.sk_produk membuat dua jalur yang bisa tidak konsisten.
+54| Fakta hanya menunjuk dimensi tingkat terbawah.
+55| Dimensi raksasa yang menggabungkan semuanya
+56| Satu dim_semua berisi produk × kanal × pelanggan.
+57| Satu dimensi per 'siapa/apa/di mana'.
+58| Berapa total penjualan dari versi snowflake (rantai INNER JOIN)?
+59| Baris sk_produk 0 (25.000) tidak punya kategori di dim_kategori.
+60| Berapa JOIN minimal untuk 'penjualan per kategori per kanal' di star schema?
+61| fakta JOIN dim_produk JOIN dim_kanal.
+62| Alasan utama memilih star daripada snowflake?
+63| Menghemat ruang disk
+64| Kueri lebih sederhana dan mudah dipahami pengguna BI
+65| Wajib di MySQL
+66| Mencegah duplikasi fakta
+67| Dimensi kecil; penghematan ruang snowflake jarang sepadan dengan JOIN tambahan.
+68| Dim_pelanggan punya kota dan provinsi. Tunjukkan versi star dan versi snowflake-nya (kolom saja).
+69| Star vs snowflake
+70| Bentuk skema.
+71| Kunci yang menghubungkan.
+72| Grain
+73| Isi tabel di tengah.
+74| Roll-up
+75| Hierarki di dimensi star.
